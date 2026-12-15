@@ -52,7 +52,7 @@ function HeroCopy({ progress, reduce }: { progress: MotionValue<number>; reduce:
         <motion.a
           {...item(0)}
           href="#novedades"
-          className="inline-flex items-center gap-2.5 rounded-[var(--radius-pill)] border border-line/80 bg-card/60 py-1.5 pl-1.5 pr-3.5 text-[14px] backdrop-blur-md motion-micro transition-colors hover:border-accent-2/60"
+          className="inline-flex min-h-11 items-center gap-2.5 rounded-[var(--radius-pill)] border border-line/80 bg-card/60 py-1.5 pl-1.5 pr-3.5 text-[14px] backdrop-blur-md motion-micro transition-colors hover:border-accent-2/60"
         >
           <span className="rounded-[var(--radius-pill)] bg-accent px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wider">v{VERSION}</span>
           Control desde iPhone, fondos al instante
@@ -124,7 +124,7 @@ export function Hero() {
         <motion.a
           href="#novedades"
           style={{ opacity: hintOpacity }}
-          className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-[13px] uppercase tracking-[0.2em] text-fg/60 md:flex"
+          className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 px-4 py-3 text-[13px] uppercase tracking-[0.2em] text-fg/60 md:flex"
         >
           Desliza <ArrowDown className="size-4 animate-hint" />
         </motion.a>

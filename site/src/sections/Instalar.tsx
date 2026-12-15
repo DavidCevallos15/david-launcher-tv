@@ -29,7 +29,7 @@ export function Instalar() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <Reveal>
-          <section aria-labelledby="paso-tv" className="h-full rounded-[var(--radius-card)] border border-line bg-card p-6 md:p-8">
+          <section aria-labelledby="paso-tv" className="h-full rounded-[var(--radius-card)] border border-line bg-card p-5 sm:p-6 md:p-8">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">Paso 1 · En el televisor</p>
             <h3 id="paso-tv" className="mt-2 text-[26px] font-semibold tracking-tight">Instalar en el TV</h3>
             <Steps
@@ -38,7 +38,7 @@ export function Instalar() {
                 <>Abre <b>Downloader</b>. Si pide permiso para archivos, elige <b>Permitir</b>.</>,
                 <>
                   En el cuadro de dirección escribe esto y pulsa <Kbd>Ir</Kbd>:
-                  <span className="my-2 block rounded-xl border border-dashed border-line bg-card-2 px-4 py-3 font-mono text-[clamp(16px,2.4vw,21px)] font-semibold text-fg">{links.shortTv}</span>
+                  <span className="my-2 block rounded-xl border border-dashed border-line bg-card-2 px-3 py-3 font-mono text-[clamp(14px,4.2vw,21px)] font-semibold whitespace-nowrap text-fg sm:px-4">{links.shortTv}</span>
                   <span className="text-[15px] text-muted">Escríbelo tal cual, sin espacios. No hace falta poner https://</span>
                 </>,
                 <>Cuando termine la descarga pulsa <b>Instalar</b>. Si el TV dice que no puede instalar apps desconocidas, entra a <b>Ajustes</b> desde ese aviso, activa <b>Downloader</b> y vuelve.</>,
@@ -53,7 +53,7 @@ export function Instalar() {
         </Reveal>
 
         <Reveal delay={0.08}>
-          <section aria-labelledby="paso-cel" className="h-full rounded-[var(--radius-card)] border border-line bg-card p-6 md:p-8">
+          <section aria-labelledby="paso-cel" className="h-full rounded-[var(--radius-card)] border border-line bg-card p-5 sm:p-6 md:p-8">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">Paso 2 · Opcional, en el celular</p>
             <h3 id="paso-cel" className="mt-2 text-[26px] font-semibold tracking-tight">Control remoto en tu celular</h3>
             <p className="mt-3 text-[17px] text-fg/80">Escanea con la cámara del celular (Android 8 o superior):</p>

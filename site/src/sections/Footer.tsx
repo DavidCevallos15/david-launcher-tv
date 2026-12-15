@@ -51,7 +51,7 @@ export function Footer() {
       <div className="mx-auto max-w-[1180px] px-[var(--spacing-section-x)]">
         <Reveal className="text-center">
           <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accent-2">Versión {VERSION} · gratis</p>
-          <h2 className="mx-auto mt-4 max-w-[900px] text-[clamp(40px,7vw,96px)] font-semibold leading-[0.95] tracking-[-0.045em]">
+          <h2 className="mx-auto mt-4 max-w-[900px] text-balance text-[clamp(36px,7vw,96px)] font-semibold leading-[0.95] tracking-[-0.045em]">
             <span className="block">Instálalo en tu TV.</span>
             <span className="block text-fg/35">Sin anuncios. Tuyo.</span>
           </h2>
@@ -69,11 +69,11 @@ export function Footer() {
         <div className="mx-auto mt-12 grid max-w-[880px] grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <Reveal delay={0.05} className="flex flex-col justify-center rounded-[var(--radius-card)] border border-line bg-card/70 p-6 backdrop-blur md:p-8">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">Desde el TV, en Downloader</p>
-            <p className="mt-3 font-mono text-[clamp(22px,3.4vw,34px)] font-semibold tracking-tight text-fg">{links.shortTv}</p>
+            <p className="mt-3 font-mono text-[clamp(19px,5.4vw,34px)] font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{links.shortTv}</p>
             <p className="mt-2 text-[15px] text-muted">Escríbelo tal cual y pulsa Ir. Los pasos completos están más arriba.</p>
           </Reveal>
-          <Reveal delay={0.12} className="flex items-center gap-5 rounded-[var(--radius-card)] border border-line bg-card/70 p-6 backdrop-blur">
-            <img src={asset("assets/qr/cel.svg")} alt="QR para descargar TV Remote en el celular" className="w-[112px] shrink-0 rounded-xl bg-white p-2" width={222} height={222} loading="lazy" />
+          <Reveal delay={0.12} className="flex items-center gap-4 rounded-[var(--radius-card)] border border-line bg-card/70 p-5 backdrop-blur sm:gap-5 sm:p-6">
+            <img src={asset("assets/qr/cel.svg")} alt="QR para descargar TV Remote en el celular" className="w-[88px] shrink-0 rounded-xl bg-white p-1.5 sm:w-[112px] sm:p-2" width={222} height={222} loading="lazy" />
             <p className="text-[15px] leading-snug text-fg/80">
               <b className="text-fg">Control en el celular.</b> Escanéalo con la cámara de tu Android.
             </p>
@@ -90,14 +90,14 @@ export function Footer() {
           Probado en un TCL con Google TV; debería funcionar en cualquier Android TV o Google TV (Sony, Xiaomi, Hisense, TV box). No es compatible con Samsung (Tizen) ni LG (webOS). Desinstalar es como cualquier otra app.
         </p>
         <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <nav aria-label="Enlaces" className="flex flex-wrap gap-x-5 gap-y-2">
+          <nav aria-label="Enlaces" className="flex flex-wrap gap-x-5">
             {[
               [`Notas de la v${VERSION}`, links.releaseNotes],
               ["Guía y solución de problemas", links.installGuide],
               ["Todas las versiones", links.releases],
               ["Código fuente", links.repo],
             ].map(([label, href]) => (
-              <a key={href} href={href} className="group inline-flex items-center gap-1 text-fg/80 motion-micro transition-colors hover:text-fg">
+              <a key={href} href={href} className="group inline-flex min-h-11 items-center gap-1 text-fg/80 motion-micro transition-colors hover:text-fg">
                 {label}
                 <ArrowUpRight className="size-3.5 opacity-50 motion-micro transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
               </a>
