@@ -3,51 +3,226 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instalar David Launcher TV</title>
-<meta name="description" content="Instala David Launcher TV en tu Android TV y el control remoto en tu celular, sin computador.">
+<title>David Launcher TV · v0.7.0</title>
+<meta name="description" content="David Launcher TV 0.7.0: control desde iPhone sin App Store, control completo con ADB local, fondos al instante y actualizaciones desde el propio TV.">
+<meta name="theme-color" content="#05070f">
+<meta property="og:title" content="David Launcher TV · v0.7.0">
+<meta property="og:description" content="Una pantalla de inicio limpia para tu Android TV. Ahora con control desde iPhone, fondos al instante y actualizaciones desde el TV.">
+<meta property="og:image" content="https://www.davidcevallos.me/david-launcher-tv/assets/hero-poster.jpg">
+<link rel="preload" as="image" href="assets/hero-poster.jpg" media="(min-width: 860px)">
 <style>
   :root {
-    --bg: #0b0b0f; --card: #16161c; --line: #2a2a33; --text: #f4f4f6; --muted: #a3a3ad;
-    --accent: #3d5afe; --accent-ink: #ffffff; --ok: #34c759; --code: #1f1f27;
+    --bg: #05070f; --card: #11141f; --card-2: #161a28; --line: #262b3c; --text: #f4f4f6; --muted: #a3a8bb;
+    --accent: #3d5afe; --accent-2: #8fa8ff; --accent-ink: #ffffff; --ok: #34c759; --code: #1a1e2c;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 18px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
-  .lead { color: var(--muted); font-size: 20px; margin: 0 0 28px; }
+  a { color: var(--accent-2); }
+
+  /* ---------- aviso superior ---------- */
+  .notice { position: relative; z-index: 3; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;
+    padding: 10px 16px; font-size: 15px; text-align: center;
+    background: linear-gradient(90deg, #1b2a6b, #3d5afe 50%, #1b2a6b); }
+  .notice b { font-weight: 700; }
+  .notice a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,.18);
+    font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* ---------- hero con video ---------- */
+  .hero { position: relative; min-height: min(92vh, 900px); display: grid; align-items: center; overflow: hidden; isolation: isolate; }
+  .hero-media { position: absolute; inset: 0; z-index: -2; background: #05070f url(assets/hero-poster.jpg) 70% center / cover no-repeat; }
+  .hero-media video { width: 100%; height: 100%; object-fit: cover; object-position: right center; display: block; }
+  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(90deg, rgba(5,7,15,.9) 0%, rgba(5,7,15,.45) 38%, rgba(5,7,15,0) 60%),
+                linear-gradient(180deg, rgba(5,7,15,0) 70%, var(--bg) 100%); }
+  .hero-inner { width: 100%; max-width: 1180px; margin: 0 auto; padding: 72px 20px; }
+  .hero-copy { max-width: 560px; }
+  @media (min-width: 860px) { .hero-copy { max-width: min(540px, 40vw); } }
+  .badge { display: inline-flex; gap: 10px; align-items: center; padding: 6px 14px 6px 6px; border-radius: 999px;
+    background: rgba(17,20,31,.7); border: 1px solid var(--line); backdrop-filter: blur(8px); font-size: 15px; color: var(--text);
+    text-decoration: none; }
+  .badge .pill { background: var(--accent); color: #fff; }
+  h1 { font-size: clamp(40px, 4.3vw, 70px); line-height: 1.02; margin: 18px 0 12px; letter-spacing: -0.03em; }
+  .lead { color: #c9cde0; font-size: clamp(18px, 2.2vw, 22px); margin: 0 0 28px; }
+  .btn { display: inline-block; margin: 6px 8px 0 0; padding: 14px 22px; border-radius: 999px; background: var(--accent);
+    color: var(--accent-ink); text-decoration: none; font-weight: 700; outline: none; }
+  .btn.alt { background: rgba(17,20,31,.55); color: var(--text); border: 2px solid var(--line); backdrop-filter: blur(6px); }
+  .btn:focus-visible, .btn:hover, .badge:focus-visible { box-shadow: 0 0 0 4px #fff; outline: none; }
+  .meta { margin-top: 22px; color: var(--muted); font-size: 15px; }
+
+  @media (min-width: 860px) and (max-width: 1199px) {
+    .hero::after { background: linear-gradient(90deg, rgba(5,7,15,.94) 0%, rgba(5,7,15,.75) 45%, rgba(5,7,15,0) 75%),
+                                linear-gradient(180deg, rgba(5,7,15,0) 70%, var(--bg) 100%); }
+  }
+  @media (max-width: 859px) {
+    .hero { min-height: 0; display: block; }
+    .hero-media { position: relative; aspect-ratio: 4 / 5; background-image: url(assets/hero-mobile-poster.jpg); background-position: center; }
+    .hero-media video { object-position: center; }
+    .hero::after { background: linear-gradient(180deg, rgba(5,7,15,0) 45%, var(--bg) calc(min(125vw, 100%))); }
+    .hero-inner { padding: 0 16px 32px; margin-top: -90px; position: relative; }
+  }
+
+  /* ---------- contenido ---------- */
+  main { max-width: 1180px; margin: 0 auto; padding: 8px 20px 64px; }
+  .section-head { margin: 56px 0 20px; }
+  .section-head h2 { font-size: clamp(28px, 4vw, 40px); margin: 0 0 6px; letter-spacing: -0.02em; }
+  .section-head p { margin: 0; color: var(--muted); }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 8px; }
+
+  .features { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .feature { background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); border-radius: 20px; padding: 22px 22px 18px; }
+  .feature.wide { grid-column: 1 / -1; }
+  @media (min-width: 980px) { .feature.wide { grid-column: span 2; } }
+  .feature h3 { font-size: 20px; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
+  .feature .sub { color: var(--muted); font-size: 15px; margin: 0 0 12px; }
+  .feature ul { margin: 0; padding-left: 20px; }
+  .feature li { margin: 0 0 8px; font-size: 16px; }
+  .feature li::marker { color: var(--accent-2); }
+  .ico { width: 34px; height: 34px; border-radius: 10px; display: inline-grid; place-items: center; background: #1f2850; color: var(--accent-2); flex: none; }
+  .ico svg { width: 20px; height: 20px; }
+  .chip { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #1f2850; color: var(--accent-2); margin-left: auto; }
+
+  .update { margin-top: 16px; display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 860px) { .update { grid-template-columns: 1fr 1fr; } }
+  .update > div { padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); font-size: 16px; }
+  .update h3 { margin: 0 0 6px; font-size: 18px; }
+  .update p { margin: 0; color: #c9cde0; }
+
   .grid { display: grid; gap: 20px; grid-template-columns: 1fr; }
   @media (min-width: 860px) { .grid { grid-template-columns: 1.35fr 1fr; } }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
-  h2 { font-size: 24px; margin: 0 0 4px; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+  section.card h2 { font-size: 24px; margin: 0 0 4px; }
   .tag { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
     color: var(--muted); margin-bottom: 14px; }
   ol { padding-left: 22px; margin: 0; }
-  li { margin: 0 0 14px; padding-left: 4px; }
-  li::marker { font-weight: 700; color: var(--accent); }
+  ol li { margin: 0 0 14px; padding-left: 4px; }
+  ol li::marker { font-weight: 700; color: var(--accent); }
   .url { display: block; margin: 8px 0 2px; padding: 12px 14px; background: var(--code); border: 1px dashed #4a4a58;
     border-radius: 12px; font: 600 clamp(15px, 2.4vw, 20px)/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
     word-break: break-all; color: #fff; }
   .hint { color: var(--muted); font-size: 15px; }
-  .btn { display: inline-block; margin: 6px 8px 0 0; padding: 14px 20px; border-radius: 999px; background: var(--accent);
-    color: var(--accent-ink); text-decoration: none; font-weight: 700; outline: none; }
-  .btn.alt { background: transparent; color: var(--text); border: 2px solid var(--line); }
-  .btn:focus-visible, .btn:hover { box-shadow: 0 0 0 4px #fff; }
   .qr { background: #fff; border-radius: 16px; padding: 10px; width: min(240px, 70%); margin: 4px 0 14px; }
   .qr svg { display: block; width: 100%; height: auto; }
-  .note { margin-top: 20px; padding: 14px 16px; border-left: 4px solid var(--ok); background: #13201a; border-radius: 10px; font-size: 16px; }
+  .note { margin-top: 20px; padding: 14px 16px; border-left: 4px solid var(--ok); background: #0f1d17; border-radius: 10px; font-size: 16px; }
   footer { margin-top: 28px; color: var(--muted); font-size: 15px; }
-  footer a, .hint a { color: #aab6ff; }
   kbd { font: inherit; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--code); border: 1px solid var(--line); }
 </style>
 </head>
 <body>
+
+<div class="notice" role="status">
+  <span class="pill">Nuevo</span>
+  <span><b>v0.7.0 ya está disponible.</b> Si ya tienes el launcher, actualiza desde <b>Personalizar → Buscar actualizaciones</b>: conservas tus ajustes y fondos.</span>
+  <a href="#novedades">Ver novedades</a>
+</div>
+
+<header class="hero">
+  <div class="hero-media" aria-hidden="true">
+    <video id="hero-video" autoplay muted loop playsinline preload="metadata">
+      <source media="(max-width: 859px)" src="assets/hero-mobile.webm" type="video/webm">
+      <source media="(max-width: 859px)" src="assets/hero-mobile.mp4" type="video/mp4">
+      <source src="assets/hero.webm" type="video/webm">
+      <source src="assets/hero.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <a class="badge" href="#novedades"><span class="pill">v0.7.0</span> Control desde iPhone, fondos al instante →</a>
+      <h1>David Launcher TV</h1>
+      <p class="lead">Una pantalla de inicio limpia para tu Android TV, con un control remoto en tu celular. Sin computador, en unos minutos.</p>
+      <a class="btn" href="#instalar">Instalar en el TV</a>
+      <a class="btn alt" href="#novedades">Qué hay de nuevo</a>
+      <p class="meta">Gratis y de código abierto · Android TV y Google TV · Control para Android, iPhone y iPad</p>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>Instala David Launcher TV</h1>
-  <p class="lead">Una pantalla de inicio limpia para tu Android TV y un control remoto en tu celular. Sin computador, en unos minutos.</p>
+  <div class="section-head" id="novedades">
+    <span class="eyebrow">Versión 0.7.0</span>
+    <h2>Qué hay de nuevo</h2>
+    <p>Todo lo que llega con esta versión, al TV y al celular.</p>
+  </div>
+
+  <div class="features">
+    <article class="feature wide">
+      <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Control desde iPhone y iPad <span class="chip">Sin App Store · gratis</span></h3>
+      <p class="sub">Un control nuevo para Safari que se instala como app desde <b>Compartir → Agregar a pantalla de inicio</b>.</p>
+      <ul>
+        <li>Tema claro, oscuro o automático, a pantalla completa en cualquier iPhone.</li>
+        <li>Panel táctil: desliza para moverte, mantén el dedo en un borde para avanzar seguido y toca el centro para OK.</li>
+        <li>El volumen se repite mientras lo mantienes pulsado, y tienes botones de Inicio, Atrás, reproducir/pausa y silencio.</li>
+        <li>Pestaña <b>Apps</b>: abre cualquier app del TV desde el celular, con buscador.</li>
+        <li>Pestaña <b>Fondos</b>: sube fotos y videos, y elige, borra o pon en automático tus fondos.</li>
+        <li>Se vincula una vez con el PIN del TV y se reconecta solo cuando vuelves a la app.</li>
+      </ul>
+    </article>
+
+    <article class="feature">
+      <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></svg></span>Control completo <span class="chip">Opcional</span></h3>
+      <p class="sub">Se activa en el TV.</p>
+      <ul>
+        <li><b>ADB local:</b> flechas, OK, Atrás, Menú y teclado funcionan dentro de cualquier app, incluido YouTube, casi al instante.</li>
+        <li>Con ADB local también puedes abrir apps aunque haya otra en pantalla.</li>
+        <li><b>Accesibilidad:</b> Atrás e Inicio en todo el TV, y escribir con ñ y tildes exactas.</li>
+        <li>El control te muestra en qué modo estás y qué teclas tienes disponibles.</li>
+      </ul>
+    </article>
+
+    <article class="feature">
+      <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M5 17l4.5-5 3.5 3.5 2.5-2.5L19 17"/><circle cx="15.5" cy="9.5" r="1.6"/></svg></span>Fondos</h3>
+      <p class="sub">Tus fotos y videos, al instante.</p>
+      <ul>
+        <li>El fondo que eliges, desde el celular o desde la pantalla Fondos, se aplica al instante.</li>
+        <li>Sube fondos escaneando un QR, o desde un USB o tus archivos.</li>
+        <li>Puedes renombrarlos, borrarlos o volver a los de fábrica.</li>
+      </ul>
+    </article>
+
+    <article class="feature">
+      <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/></svg></span>Launcher</h3>
+      <p class="sub">Más fácil de configurar con el control del TV.</p>
+      <ul>
+        <li>Guía de primer arranque y ayuda paso a paso para dejarlo como pantalla de inicio.</li>
+        <li>Editor del dock que se maneja solo con las flechas del control.</li>
+        <li>Nombre del saludo configurable.</li>
+        <li><b>Buscar actualizaciones</b> en <i>Personalizar</i>: instala las versiones nuevas encima, sin perder tus ajustes ni tus fondos.</li>
+      </ul>
+    </article>
+
+    <article class="feature">
+      <h3><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10 9l2-2 2 2M10 15l2 2 2-2"/></svg></span>TV Remote para Android <span class="chip">0.4.0</span></h3>
+      <p class="sub">La app del control para celulares Android.</p>
+      <ul>
+        <li>Modo <b>Air Mouse</b> (beta): mueve el cursor moviendo el celular.</li>
+        <li>Accesos directos configurables.</li>
+        <li>Envío de fondos al TV desde el celular.</li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="update">
+    <div>
+      <h3>¿Ya tienes el launcher instalado?</h3>
+      <p>En el TV ve a <b>Personalizar → Buscar actualizaciones</b> e instala la v0.7.0 encima. Tus ajustes, el dock y tus fondos se conservan.</p>
+    </div>
+    <div>
+      <h3>¿Lo instalaste con Downloader?</h3>
+      <p>También puedes volver a escribir <b>davidcevallos.me/tv</b> en Downloader: siempre descarga la última versión.</p>
+    </div>
+  </div>
+
+  <div class="section-head" id="instalar">
+    <span class="eyebrow">Instalación</span>
+    <h2>Instálalo en dos pasos</h2>
+    <p>Primero en el televisor y, si quieres, el control en el celular.</p>
+  </div>
 
   <div class="grid">
-    <section aria-labelledby="tv">
+    <section class="card" aria-labelledby="tv">
       <span class="tag">Paso 1 · En el televisor</span>
       <h2 id="tv">Instalar en el TV</h2>
       <ol>
@@ -65,7 +240,7 @@
       <a class="btn alt" href="https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/david-launcher-tv.apk">Enlace directo (.apk)</a>
     </section>
 
-    <section aria-labelledby="cel">
+    <section class="card" aria-labelledby="cel">
       <span class="tag">Paso 2 · Opcional, en el celular</span>
       <h2 id="cel">Control remoto en tu celular</h2>
       <p>Escanea con la cámara del celular (Android 8 o superior):</p>
@@ -76,7 +251,7 @@
         <li>Escribe el <b>código de 6 caracteres</b> que aparece en el televisor. Solo se hace una vez.</li>
       </ol>
       <a class="btn" href="cel/">Descargar TV Remote (Android)</a>
-      <p class="hint" style="margin-top:14px"><b>¿Usas iPhone / iPad?</b> No necesitas instalar nada: en el TV abre <b>Personalizar → Control desde iPhone (PWA)</b>, escanea el QR con Safari y elige <b>Agregar a pantalla de inicio</b>. También puedes subir fondos desde iPhone en <b>Fondos → Subir fondo</b>.</p>
+      <p class="hint" style="margin-top:14px"><b>¿Usas iPhone o iPad?</b> No necesitas App Store: en el TV abre <b>Personalizar → Control desde iPhone / navegador (PWA)</b>, actívalo y escanea el QR con la cámara; ábrelo en Safari y elige <b>Compartir → Agregar a pantalla de inicio</b>. Te vinculas una vez con el PIN del TV y desde ahí se reconecta solo.</p>
     </section>
   </div>
 
@@ -88,10 +263,23 @@
   <footer>
     Probado en un TCL con Google TV; debería funcionar en cualquier Android TV o Google TV (Sony, Xiaomi, Hisense, TV box). No es compatible con Samsung (Tizen) ni LG (webOS).
     Desinstalar es como cualquier otra app. ·
+    <a href="https://github.com/DavidCevallos15/david-launcher-tv/releases/tag/v0.7.0">Notas de la v0.7.0</a> ·
     <a href="https://github.com/DavidCevallos15/david-launcher-tv/blob/main/docs/INSTALLATION.md">Guía detallada y solución de problemas</a> ·
     <a href="https://github.com/DavidCevallos15/david-launcher-tv/releases">Todas las versiones</a> ·
     <a href="https://github.com/DavidCevallos15/david-launcher-tv">Código fuente</a>
   </footer>
 </main>
+<script>
+  // Con "reducir movimiento" o ahorro de datos se queda el póster estático.
+  (function () {
+    var v = document.getElementById('hero-video');
+    if (!v) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var saveData = navigator.connection && navigator.connection.saveData;
+    function apply() { if (reduce.matches || saveData) { v.pause(); v.removeAttribute('autoplay'); } else { v.play().catch(function () {}); } }
+    apply();
+    if (reduce.addEventListener) reduce.addEventListener('change', apply);
+  })();
+</script>
 </body>
 </html>
