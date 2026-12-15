@@ -105,7 +105,7 @@ ime_shown() {
 REC_START=0
 chapter() {
   local t=$(( $(date +%s) - REC_START ))
-  (( REC_START == 0 )) && t=0
+  [[ -s "$CHAPTERS" ]] || t=0               # YouTube exige que el primer capítulo sea 00:00
   printf '%02d:%02d %s\n' $(( t / 60 )) $(( t % 60 )) "$1" | tee -a "$CHAPTERS"
 }
 
