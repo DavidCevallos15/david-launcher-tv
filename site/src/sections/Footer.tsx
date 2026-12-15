@@ -66,7 +66,7 @@ export function Footer() {
           </a>
         </Reveal>
 
-        <div className="mx-auto mt-12 grid max-w-[880px] gap-4 md:grid-cols-[1.4fr_1fr]">
+        <div className="mx-auto mt-12 grid max-w-[880px] grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <Reveal delay={0.05} className="flex flex-col justify-center rounded-[var(--radius-card)] border border-line bg-card/70 p-6 backdrop-blur md:p-8">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">Desde el TV, en Downloader</p>
             <p className="mt-3 font-mono text-[clamp(22px,3.4vw,34px)] font-semibold tracking-tight text-fg">{links.shortTv}</p>
