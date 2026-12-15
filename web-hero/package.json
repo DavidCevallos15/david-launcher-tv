@@ -15,6 +15,7 @@
     "remotion": "^4.0.550"
   },
   "devDependencies": {
+    "@fontsource/roboto": "^5.3.1",
     "@types/react": "^18.3.33",
     "typescript": "^7.0.2"
   }
