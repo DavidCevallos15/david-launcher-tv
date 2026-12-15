@@ -12,9 +12,21 @@ cd web-hero
 npm install
 npm run studio                    # editar con vista previa en vivo
 node render.mjs --stills          # frames de revisión en out/
-npm run render                    # videos y pósters en ../site/assets/
+npm run render                    # video en bucle (ya no lo usa la página; queda como material para redes)
 ```
 
 - `REMOTION_BROWSER=/ruta/a/chrome-headless-shell` usa un Chrome ya instalado. Si no lo defines, Remotion descarga el suyo.
-- Los videos se commitean ya renderizados: el workflow `pages` solo publica `site/` y no renderiza nada.
+- Los frames se commitean ya renderizados en `site/public/assets/scrub/`: el workflow `pages` compila la web pero no renderiza nada con Remotion.
 - Archivos fuente: `src/Hero.tsx` (escena, TV, dock y celular) y `src/Wallpapers.tsx` (los 4 fondos procedurales).
+
+## Hero scrubbeado por scroll
+
+La composición `Scrub` (desktop, 1920×1080) y `ScrubMobile` (1080×2000) muestran el TV encendiéndose, los fondos y la entrada del iPhone. No son bucles: se exportan como frames WebP y la página dibuja en un canvas el frame que corresponde al scroll.
+
+```bash
+node render-scrub.mjs --stills            # revisión en out/
+node render-scrub.mjs                     # ../site/public/assets/scrub/{desktop,mobile}/NNN.webp
+node render-scrub.mjs --only=mobile       # solo una secuencia
+```
+
+Presupuesto: desktop tiene 120 frames a 1600 px (~2.1 MB) y móvil 60 frames a 900 px (~0.9 MB).
