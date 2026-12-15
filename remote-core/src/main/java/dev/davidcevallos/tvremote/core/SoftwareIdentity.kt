@@ -48,10 +48,29 @@ class SoftwareIdentity(private val key: PrivateKey, val certificate: X509Certifi
             .putInt(pkcs8.size).put(pkcs8).put(certificate.encoded).array()
     }
 
-    fun certificatePem(): String =
-        "-----BEGIN CERTIFICATE-----\n" +
-            java.util.Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(certificate.encoded) +
-            "\n-----END CERTIFICATE-----\n"
+    fun certificatePem(): String {
+        val raw = encodeBase64(certificate.encoded)
+        val wrapped = raw.chunked(64).joinToString("\n")
+        return "-----BEGIN CERTIFICATE-----\n$wrapped\n-----END CERTIFICATE-----\n"
+    }
+
+    private fun encodeBase64(input: ByteArray): String {
+        val table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val sb = StringBuilder((input.size + 2) / 3 * 4)
+        var i = 0
+        while (i < input.size) {
+            val b0 = input[i++].toInt() and 0xFF
+            val hasB1 = i < input.size
+            val b1 = if (hasB1) input[i++].toInt() and 0xFF else 0
+            val hasB2 = i < input.size
+            val b2 = if (hasB2) input[i++].toInt() and 0xFF else 0
+            sb.append(table[b0 ushr 2])
+            sb.append(table[((b0 and 0x03) shl 4) or (b1 ushr 4)])
+            sb.append(if (hasB1) table[((b1 and 0x0F) shl 2) or (b2 ushr 6)] else '=')
+            sb.append(if (hasB2) table[b2 and 0x3F] else '=')
+        }
+        return sb.toString()
+    }
 
     companion object {
         private const val ALIAS = "atvremote"

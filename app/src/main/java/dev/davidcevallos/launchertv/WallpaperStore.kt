@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.media.MediaMetadataRetriever
+import org.json.JSONObject
 import java.io.File
 import java.util.TimeZone
 
@@ -35,17 +36,17 @@ class WallpaperItem(
 }
 
 /**
- * Catálogo de fondos (los de la carpeta de la app + los degradados integrados) y la selección actual.
- *
- *   /sdcard/Android/data/<applicationId>/files/wallpapers/
- *
- * Sin permisos de almacenamiento; los archivos nunca forman parte del APK ni del repo.
+ * Catálogo de fondos (archivos propios en almacenamiento interno privado + degradados integrados).
+ * Unifica todos los fondos propios en `filesDir/wallpapers/` (migrando transparentemente los previos
+ * de `getExternalFilesDir("wallpapers")` si existían) y expone CRUD completo + restablecimiento por defecto.
  */
 class WallpaperStore(context: Context) {
 
-    private val dir: File? = context.getExternalFilesDir(LauncherConfig.WALLPAPER_DIR)
-    private val prefs = LauncherPrefs(context)
-    private val frameCache = File(context.cacheDir, "frames").apply { mkdirs() }
+    private val appContext = context.applicationContext
+    val dir: File = File(appContext.filesDir, LauncherConfig.WALLPAPER_DIR).apply { mkdirs() }
+    private val legacyDir: File? = appContext.getExternalFilesDir(LauncherConfig.WALLPAPER_DIR)
+    private val prefs = LauncherPrefs(appContext)
+    private val frameCache = File(appContext.cacheDir, "frames").apply { mkdirs() }
 
     val selectedId: String get() = prefs.wallpaperId
 
@@ -55,6 +56,63 @@ class WallpaperStore(context: Context) {
 
     private var listedAt = 0L
     private var listed: List<WallpaperItem> = emptyList()
+    @Volatile private var migrated = false
+
+    @Synchronized
+    fun invalidateCache() {
+        listedAt = 0L
+    }
+
+    /** Tamaño total ocupado por fondos propios del usuario en bytes. */
+    fun totalUserBytes(): Long =
+        dir.listFiles { f -> f.isFile }?.sumOf { it.length() } ?: 0L
+
+    /** Renombra la etiqueta visible de un fondo propio (sin modificar el nombre seguro en disco). */
+    @Synchronized
+    fun rename(id: String, newName: String): Boolean {
+        val clean = newName.trim().take(40)
+        if (!id.startsWith("file:") || clean.isEmpty()) return false
+        val map = loadCustomNames()
+        map.put(id, clean)
+        prefs.wallpaperNamesJson = map.toString()
+        invalidateCache()
+        return true
+    }
+
+    /** Elimina un fondo propio del almacenamiento interno y su fotograma en caché. */
+    @Synchronized
+    fun delete(id: String): Boolean {
+        if (!id.startsWith("file:")) return false
+        val name = id.removePrefix("file:")
+        if (name.contains('/') || name.contains('\\') || name.contains("..")) return false
+        val target = File(dir, name)
+        val ok = target.isFile && target.delete()
+        if (ok) {
+            clearCachedFrames(name)
+            val map = loadCustomNames()
+            if (map.has(id)) {
+                map.remove(id)
+                prefs.wallpaperNamesJson = map.toString()
+            }
+            if (prefs.wallpaperId == id) prefs.wallpaperId = AUTO
+            invalidateCache()
+        }
+        return ok
+    }
+
+    /** Borra todos los fondos propios y vuelve a los degradados integrados en modo Automático. */
+    @Synchronized
+    fun resetToDefaults(): Int {
+        var deleted = 0
+        dir.listFiles { f -> f.isFile }?.forEach {
+            if (it.delete()) deleted++
+        }
+        frameCache.listFiles()?.forEach { it.delete() }
+        prefs.wallpaperNamesJson = null
+        prefs.wallpaperId = AUTO
+        invalidateCache()
+        return deleted
+    }
 
     /**
      * Archivos del usuario, ordenados por nombre. Listar la carpeta en el almacenamiento del TV puede tardar
@@ -62,6 +120,7 @@ class WallpaperStore(context: Context) {
      */
     @Synchronized
     fun files(): List<WallpaperItem> {
+        migrateLegacyIfNeeded()
         val now = System.currentTimeMillis()
         if (now - listedAt < 4_000L) return listed
         listed = listFiles()
@@ -69,17 +128,48 @@ class WallpaperStore(context: Context) {
         return listed
     }
 
-    private fun listFiles(): List<WallpaperItem> =
-        dir?.listFiles { f -> f.isFile && (isImage(f) || isVideo(f)) }
-            ?.sortedBy { it.name }
+    /** Migra una sola vez los archivos que existieran en el almacenamiento externo de versiones previas. */
+    private fun migrateLegacyIfNeeded() {
+        if (migrated) return
+        migrated = true
+        val old = legacyDir ?: return
+        if (old.absolutePath == dir.absolutePath || !old.isDirectory) return
+        val oldFiles = old.listFiles { f -> f.isFile && (isImage(f) || isVideo(f)) }.orEmpty()
+        oldFiles.forEach { src ->
+            val dst = File(dir, src.name)
+            if (!dst.exists()) {
+                val copied = runCatching {
+                    src.inputStream().use { input -> dst.outputStream().use { output -> input.copyTo(output) } }
+                    dst.length() == src.length()
+                }.getOrDefault(false)
+                if (copied) runCatching { src.delete() }
+            }
+        }
+    }
+
+    private fun listFiles(): List<WallpaperItem> {
+        val customNames = loadCustomNames()
+        return dir.listFiles { f -> f.isFile && (isImage(f) || isVideo(f)) }
+            ?.sortedByDescending { it.lastModified() }
             ?.map { f ->
+                val id = "file:${f.name}"
+                val custom = customNames.optString(id, "").takeIf { it.isNotBlank() }
                 WallpaperItem(
-                    id = "file:${f.name}",
-                    name = prettyName(f),
+                    id = id,
+                    name = custom ?: prettyName(f),
                     kind = if (isVideo(f)) WallpaperItem.Kind.VIDEO else WallpaperItem.Kind.IMAGE,
                     file = f,
                 )
             }.orEmpty()
+    }
+
+    private fun loadCustomNames(): JSONObject =
+        runCatching { JSONObject(prefs.wallpaperNamesJson ?: "{}") }.getOrElse { JSONObject() }
+
+    private fun clearCachedFrames(fileName: String) {
+        val safePrefix = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_") + "_"
+        frameCache.listFiles()?.filter { it.name.startsWith(safePrefix) }?.forEach { it.delete() }
+    }
 
     fun presets(): List<WallpaperItem> = PRESETS.map {
         WallpaperItem("preset:${it.id}", it.name, WallpaperItem.Kind.PRESET, preset = it)

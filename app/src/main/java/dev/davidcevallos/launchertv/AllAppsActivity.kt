@@ -92,11 +92,7 @@ class AllAppsActivity : BaseActivity() {
                     badge = entry.packageName in pinned,
                     onLongClick = { chooseSection(entry, tile) },
                 ) {
-                    try {
-                        startActivity(entry.intent)
-                    } catch (e: ActivityNotFoundException) {
-                        Toast.makeText(this, R.string.cannot_open, Toast.LENGTH_SHORT).show()
-                    }
+                    AppLauncher.launch(this, entry.packageName, entry.label)
                 }
                 if (first == null) first = tile.root
                 row.addView(tile.root, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(GAP_DP) })

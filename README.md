@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DavidCevallos15/david-launcher-tv/releases/tag/v0.5.0-preview.1"><strong>Descargar APK</strong></a> ·
+  <a href="https://github.com/DavidCevallos15/david-launcher-tv/releases/latest"><strong>Descargar APK</strong></a> ·
   <a href="docs/INSTALLATION.md"><strong>Guía de instalación</strong></a> ·
-  <a href="docs/TV-REMOTE.md">Control desde el celular</a> ·
+  <a href="docs/TV-REMOTE.md">Control Android y iPhone</a> ·
   <a href="docs/DEVELOPMENT.md">Desarrollo</a>
 </p>
 
@@ -26,12 +26,11 @@
 
 David Launcher TV reemplaza la pantalla de inicio por una interfaz inspirada en tvOS, sin anuncios ni recomendaciones dentro del launcher. Está escrito en Kotlin con el framework de Android, sin AndroidX ni bibliotecas de terceros en tiempo de ejecución aparte de Kotlin.
 
-- **Tus apps, en tu orden.** Crea secciones, mueve tarjetas y fija las aplicaciones que ya tienes instaladas.
-- **Fondos con personalidad.** Degradados integrados, imágenes y videos sin audio en bucle, con selección manual o rotación diaria.
-- **La información a la vista.** Reloj, fecha, saludo y clima con el último dato guardado cuando no hay conexión.
-- **Un modo para disfrutar el fondo.** Oculta el menú y deja el reloj, el clima y los controles multimedia en pantalla.
-- **Ajustes desde el sofá.** Cambia fuentes, colores, tamaño de tarjetas y escala de la interfaz con el control remoto.
-- **Un control en tu celular.** El módulo opcional TV Remote añade navegación, teclado, dictado y acceso al asistente del TV compatible.
+- **Tus apps, en tu orden.** Crea secciones, usa el editor del dock 100 % con D-pad, mueve tarjetas y fija cualquier app instalada (con fallback a Play Store si falta).
+- **Fondos propios sin PC ni ADB.** Degradados integrados, imágenes y videos cortos en bucle sin parpadeo: súbelos desde tu **iPhone o Android** escaneando un QR en el TV (con PIN efímero), desde **TV Remote**, o desde USB/archivos (SAF), con gestión completa (renombrar, borrar o restablecer por defecto).
+- **Guía de inicio y launcher predeterminado.** Asistente de primer arranque en el TV y botón dedicado para abrir los ajustes de inicio predeterminado con guía paso a paso para TVs TCL y alternativa por ADB.
+- **Actualización sin desinstalar.** Comprueba nuevas versiones firmadas desde *Personalizar → Buscar actualizaciones* con verificación SHA-256, conservando tus fondos y ajustes.
+- **Control en Android y en iPhone (\$0, sin App Store).** App móvil **TV Remote** para Android (con movimiento continuo al mantener presionado, accesos directos configurables, envío de fondos y modo **Air Mouse Beta** por Bluetooth) + **Control Web PWA** servido por el propio TV para Safari en **iPhone / iPad**.
 
 No necesita root ni desbloquear el bootloader. La posibilidad de usarlo como inicio predeterminado depende del fabricante y del firmware.
 
@@ -39,12 +38,13 @@ No necesita root ni desbloquear el bootloader. La posibilidad de usarlo como ini
 
 **Lo más fácil:** abre la **[página de descarga](https://www.davidcevallos.me/david-launcher-tv/)**. En el TV, con la app *Downloader*, escribe `davidcevallos.me/tv`; para el control remoto del celular, escanea el QR.
 
-**[Abrir la página de descargas →](https://github.com/DavidCevallos15/david-launcher-tv/releases/tag/v0.5.0-preview.1)**
+**[Abrir la última versión →](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest)**
 
 | Aplicación | Instalar en | Descarga directa |
 | --- | --- | --- |
-| David Launcher TV 0.5.0 | Televisor o TV box Android | [david-launcher-tv.apk](https://github.com/DavidCevallos15/david-launcher-tv/releases/download/v0.5.0-preview.1/david-launcher-tv.apk) |
-| TV Remote — opcional | Celular Android | [tv-remote.apk](https://github.com/DavidCevallos15/david-launcher-tv/releases/download/v0.5.0-preview.1/tv-remote.apk) |
+| David Launcher TV | Televisor o TV box Android | [david-launcher-tv.apk](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/david-launcher-tv.apk) |
+| TV Remote — opcional | Celular Android 8.0+ | [tv-remote.apk](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/tv-remote.apk) |
+| Control Web (PWA) — \$0 | **iPhone / iPad** o cualquier navegador | Activa *Personalizar → Control desde iPhone* en el TV y escanea el QR |
 
 Esta primera descarga es una **vista previa con APK de depuración**, procedente de una compilación que superó las pruebas automáticas. Consulta las notas de la versión antes de actualizar una instalación existente. No es una publicación en Google Play.
 

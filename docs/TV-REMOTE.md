@@ -2,19 +2,29 @@
 
 [← Volver al README](../README.md)
 
-Requiere un celular con **Android 8.0+**. [Descargar el APK](https://github.com/DavidCevallos15/david-launcher-tv/releases/download/v0.5.0-preview.1/tv-remote.apk) e instalarlo en el celular, no en el televisor.
+Requiere un celular con **Android 8.0+**. [Descargar el APK](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/tv-remote.apk) e instalarlo en el celular, no en el televisor.
+
+> **¿Usas iPhone / iPad?** No hace falta instalar nada de la App Store ni pagar nada: en el TV entra a **Personalizar → Control desde iPhone / navegador (PWA)**, actívalo, escanea el QR con la cámara de tu iPhone y en Safari toca **Compartir → Agregar a pantalla de inicio**. Tendrás clickpad con repetición continua, teclado (con dictado de iOS), lanzador de todas tus apps y gestor/subida de fondos.
+>
+> Sin más ajustes funciona en **modo básico** (Inicio, volumen, reproducir, apps y fondos). Para flechas, OK, Atrás y teclado dentro de cualquier app, en esa misma pantalla del TV activa:
+> - **Control completo por ADB local** (recomendado): requiere *Opciones de desarrollador → Depuración por red*. El TV pregunta una vez “¿Permitir depuración?”: marca *Permitir siempre*. Todas las teclas llegan a cualquier app (YouTube, Netflix…) y también abre apps aunque haya otra delante.
+> - **Control por accesibilidad**: sin opciones de desarrollador. Atrás e Inicio funcionan en todo el TV; las flechas solo en menús Android normales (no dentro de YouTube). Además escribe ñ y tildes exactas.
+>
+> Puedes tener las dos: las teclas van por ADB y el texto con tildes por accesibilidad. Se revocan en *Opciones de desarrollador → Revocar autorizaciones de depuración USB* y en *Ajustes → Accesibilidad*.
 
 
 Control remoto para el celular (Android) en `remote/`. Habla el protocolo oficial **Android TV Remote v2** (el de la app Google TV), y requiere un Android TV / Google TV con Android TV Remote Service compatible. Su funcionamiento depende del firmware; no necesita ADB ni root para el control.
 
 | Función | Cómo |
 |---|---|
-| Navegación | Clickpad estilo Siri Remote: desliza para moverte, toca para OK, toca un borde para una flecha, mantén para OK largo |
+| Navegación | Clickpad estilo Siri Remote: desliza para moverte, toca el centro para OK, **mantén un borde (o desliza y sostén en el borde) para movimiento continuo**, mantén el centro para OK largo |
 | Teclado | Escribe en el celular y se inserta en el TV. Si el TV anuncia su campo por el protocolo IME, entra con tildes, ñ y emojis; si no (algunos TCL), se teclea carácter a carácter sin tildes |
 | Escribir por voz | Mantén el **mic azul**, habla (ves la transcripción en vivo) y suelta: se escribe en el campo enfocado del TV. En el panel de teclado, el mic dicta al campo del celular para revisar antes de enviar |
 | Asistente del TV | Mantén el chip **Asistente TV**: el audio va directo al Asistente/búsqueda del TV, como el mic del control físico (si el TV lo soporta) |
 | Volumen | Botones en pantalla (mantener repite) y **las teclas de volumen del celular** |
-| Accesos | Netflix, YouTube, Disney+, Spotify, Entrada, Ajustes |
+| Accesos configurables | YouTube, Netflix, Disney+, Prime Video, Max, Spotify, Entrada, Ajustes y apps personalizadas (toca **＋ Editar** o mantén presionado un chip para reordenar/quitar) |
+| Enviar fondo | Botón **Enviar fondo** que sube fotos o videos cortos directo al servidor local del launcher |
+| Air Mouse (Beta) | En Android 9+, botón **Mouse (Beta)** para mover el puntero del TV con trackpad o giroscopio vía Bluetooth HID |
 
 **Primera vez:** conecta el celular y el TV a la misma red, abre la app → elige tu TV (se descubre por mDNS) o escribe su IP → ingresa el código de 6 caracteres que aparece en el TV.
 

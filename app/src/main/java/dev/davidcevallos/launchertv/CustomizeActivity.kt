@@ -139,6 +139,9 @@ class CustomizeActivity : BaseActivity() {
         )
 
         section("MENÚ")
+        action("Configurar apps del inicio", "OK para elegir o quitar") {
+            startActivity(android.content.Intent(this, DockEditorActivity::class.java))
+        }
         action("Secciones (Streaming, Música, Juegos…)", "OK para editar") {
             startActivity(android.content.Intent(this, SectionsActivity::class.java))
         }
@@ -148,6 +151,18 @@ class CustomizeActivity : BaseActivity() {
         }
 
         section("COMPORTAMIENTO")
+        val homeRow = SettingRow(this, "Establecer como launcher predeterminado", arrows = false)
+        val isDef = DefaultLauncherHelper.status(this) is DefaultLauncherHelper.DefaultStatus.IsDefault
+        homeRow.value.text = if (isDef) "Activo ✓" else "Configurar · OK"
+        homeRow.value.setTextColor(if (isDef) Theme.accent(this) else 0xFFFBBF24.toInt())
+        homeRow.onStep = { startActivity(android.content.Intent(this, DefaultLauncherGuideActivity::class.java)) }
+        list.addView(homeRow.view)
+
+        val webRemoteRow = SettingRow(this, "Control desde iPhone / navegador (PWA)", arrows = false)
+        webRemoteRow.value.text = if (prefs.webRemoteEnabled) "Activo ✓" else "Desactivado · OK"
+        webRemoteRow.value.setTextColor(if (prefs.webRemoteEnabled) Theme.accent(this) else 0x99FFFFFF.toInt())
+        webRemoteRow.onStep = { startActivity(android.content.Intent(this, WebRemoteActivity::class.java)) }
+        list.addView(webRemoteRow.view)
         toggle("Saludo de bienvenida al iniciar", { prefs.welcome }, { prefs.welcome = it })
         choice(
             "Ocultar el menú solo", Theme.AUTO_HIDE,
@@ -160,6 +175,12 @@ class CustomizeActivity : BaseActivity() {
         action("Cerrar apps ahora", "OK") {
             SleepCleaner.run(this, force = true)
             android.widget.Toast.makeText(this, "Apps en segundo plano cerradas", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        action("Buscar actualizaciones", "v${AppUpdater.currentVersionName(this)} · OK") {
+            checkForUpdates()
+        }
+        action("Ver guía de inicio rápido", "OK") {
+            startActivity(android.content.Intent(this, OnboardingActivity::class.java))
         }
         action("Restablecer estilo", "OK") {
             prefs.resetStyle()
@@ -246,6 +267,54 @@ class CustomizeActivity : BaseActivity() {
                 this, "Actívalo en Ajustes › Apps › Acceso especial › Acceso a notificaciones › David Launcher TV",
                 android.widget.Toast.LENGTH_LONG,
             ).show()
+        }
+    }
+
+    private fun checkForUpdates() {
+        android.widget.Toast.makeText(this, "Buscando actualizaciones en GitHub…", android.widget.Toast.LENGTH_SHORT).show()
+        io.execute {
+            val res = AppUpdater.check(this)
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                when (res) {
+                    is AppUpdater.CheckResult.UpToDate ->
+                        android.widget.Toast.makeText(this, "Ya tienes la última versión (v${res.currentVersion})", android.widget.Toast.LENGTH_LONG).show()
+                    is AppUpdater.CheckResult.Error ->
+                        android.widget.Toast.makeText(this, res.message, android.widget.Toast.LENGTH_LONG).show()
+                    is AppUpdater.CheckResult.UpdateAvailable -> {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("Nueva versión ${res.release.tagName}")
+                            .setMessage("Actual: v${res.currentVersion}\nSe instalará encima sin desinstalar ni perder tus fondos ni ajustes.")
+                            .setPositiveButton("Descargar e instalar") { _, _ -> downloadAndInstall(res.release) }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstall(release: AppUpdater.ReleaseInfo) {
+        android.widget.Toast.makeText(this, "Descargando ${release.tagName}…", android.widget.Toast.LENGTH_SHORT).show()
+        io.execute {
+            val res = AppUpdater.downloadAndVerify(this, release) { }
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                when (res) {
+                    is AppUpdater.DownloadResult.Error ->
+                        android.widget.Toast.makeText(this, res.message, android.widget.Toast.LENGTH_LONG).show()
+                    is AppUpdater.DownloadResult.Ready -> {
+                        val started = AppUpdater.installApk(this, res.apkFile)
+                        if (!started) {
+                            android.widget.Toast.makeText(
+                                this,
+                                "Permite instalar apps desconocidas para David Launcher TV y vuelve a pulsar Buscar actualizaciones.",
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    }
+                }
+            }
         }
     }
 

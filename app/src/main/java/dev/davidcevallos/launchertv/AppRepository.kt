@@ -22,8 +22,7 @@ class AppRepository(private val context: Context) {
 
     fun hasLauncher(pkg: String): Boolean = launchIntent(pkg) != null
 
-    private fun launchIntent(pkg: String): Intent? =
-        pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
+    private fun launchIntent(pkg: String): Intent? = AppLauncher.resolveLaunchIntent(context, pkg)
 
     /** Secciones del menú tal como están guardadas (con apps no instaladas incluidas). */
     fun sections(): MutableList<Section> = sectionStore.load { hasLauncher(it) }
@@ -33,6 +32,12 @@ class AppRepository(private val context: Context) {
     /** Paquetes instalados que están fijados en alguna sección. Barato: no carga íconos. */
     fun pinnedPackages(): Set<String> =
         sections().flatMap { it.packages }.filter { hasLauncher(it) }.toSet()
+
+    /** Firma estable de los paquetes instalados en el dock para detectar cambios reales. */
+    fun pinnedSignature(): String =
+        sections().joinToString(";") { s ->
+            s.title + ":" + s.packages.filter { hasLauncher(it) }.joinToString(",")
+        }
 
     /** Fija [pkg] al final de la sección [sectionIndex] (la quita de donde estuviera). */
     fun pin(pkg: String, sectionIndex: Int) {
