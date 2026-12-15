@@ -71,8 +71,8 @@ const DOCK: { icon: keyof typeof ICONS; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------- pantalla del launcher
-const SCREEN_W = 1280;
-const SCREEN_H = 720;
+export const SCREEN_W = 1280;
+export const SCREEN_H = 720;
 
 const WallpaperStack: React.FC<{ f: number }> = ({ f }) => {
   const cur = Math.floor(f / SLOT) % WALLPAPERS.length;
@@ -108,7 +108,7 @@ const dockFocus = (f: number): number => {
   return prev + (cur - prev) * p;
 };
 
-const LauncherScreen: React.FC<{ f: number }> = ({ f }) => {
+export const LauncherScreen: React.FC<{ f: number }> = ({ f }) => {
   const focus = dockFocus(f);
   const tile = 150;
   const gap = 26;
@@ -217,7 +217,7 @@ const LauncherScreen: React.FC<{ f: number }> = ({ f }) => {
 };
 
 // ---------------------------------------------------------------- control en el celular (PWA)
-const Phone: React.FC<{ f: number }> = ({ f }) => {
+export const Phone: React.FC<{ f: number; shadow?: boolean }> = ({ f, shadow = true }) => {
   const local = f % SLOT;
   // a mitad de cada fondo el celular pasa a la pestaña Fondos y elige el siguiente
   const fondos = interpolate(local, [40, 48, 82, 90], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -239,7 +239,7 @@ const Phone: React.FC<{ f: number }> = ({ f }) => {
         borderRadius: 52,
         padding: 12,
         background: "linear-gradient(160deg,#3a3f52,#11131b)",
-        boxShadow: "0 40px 80px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08)",
+        boxShadow: shadow ? "0 40px 80px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.08)" : "inset 0 0 0 2px rgba(255,255,255,.08)",
       }}
     >
       <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 42, overflow: "hidden", background: "#0d1120", fontFamily: UI_FONT, color: "#fff" }}>
@@ -338,7 +338,7 @@ const Phone: React.FC<{ f: number }> = ({ f }) => {
 };
 
 // ---------------------------------------------------------------- escena
-const Bokeh: React.FC<{ f: number }> = ({ f }) => (
+export const Bokeh: React.FC<{ f: number }> = ({ f }) => (
   <AbsoluteFill>
     {Array.from({ length: 26 }, (_, i) => {
       const x = ((i * 137) % 100) + loop(f, HERO_DURATION, i) * 2;

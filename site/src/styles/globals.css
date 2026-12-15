@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #05070f;
+  --color-fg: #f4f4f6;
+  --color-muted: #a3a8bb;
+  --color-card: #10131d;
+  --color-card-2: #161a28;
+  --color-line: #262b3c;
+  --color-accent: #3d5afe;
+  --color-accent-2: #8fa8ff;
+  --color-ok: #34c759;
+
+  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --ease-feedback: cubic-bezier(.3,.08,.18,1);
+  --ease-interactive: cubic-bezier(.2,.8,.2,1);
+  --ease-disclosure: cubic-bezier(.16,1,.3,1);
+  --ease-reveal: cubic-bezier(.32,.04,.18,1);
+
+  --radius-card: 28px;
+  --radius-pill: 999px;
+  --spacing-section-x: clamp(1.25rem, 4vw, 3.75rem);
+  --spacing-section-y: clamp(4rem, 9vw, 8rem);
+
+  --animate-hint: hint 1.8s var(--ease-interactive) infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-key: key 3.2s var(--ease-feedback) infinite;
+  --animate-wall: wall 12s linear infinite;
+  --animate-airmouse: airmouse 6s ease-in-out infinite;
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(.6deg); }
+  }
+  /* cada tecla del D-pad se ilumina en su turno (delay por tecla) */
+  @keyframes key {
+    0%, 18%, 100% { background: rgba(255,255,255,.04); color: rgba(244,244,246,.55); box-shadow: none; }
+    6% { background: rgba(61,90,254,.9); color: #fff; box-shadow: 0 0 28px rgba(61,90,254,.7); }
+  }
+  /* 4 fondos, 3 s cada uno, con fundido */
+  @keyframes wall {
+    0% { opacity: 0; transform: scale(1.08); }
+    4%, 25% { opacity: 1; }
+    29%, 100% { opacity: 0; transform: scale(1); }
+  }
+  @keyframes airmouse {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(70px, -26px); }
+    50% { transform: translate(130px, 18px); }
+    75% { transform: translate(52px, 34px); }
+  }
+  @keyframes hint {
+    0%, 100% { transform: translateY(0); opacity: .5; }
+    50% { transform: translateY(6px); opacity: 1; }
+  }
+}
+
+@utility motion-micro { transition-duration: 160ms; transition-timing-function: var(--ease-feedback); }
+@utility motion-interactive { transition-duration: 240ms; transition-timing-function: var(--ease-interactive); }
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font-sans); }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 12px; }
+  ::selection { background: var(--color-accent); color: #fff; }
+}
+
+/* el cursor custom oculta el nativo solo cuando está activo */
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
