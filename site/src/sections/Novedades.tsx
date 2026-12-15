@@ -105,7 +105,7 @@ export function Novedades() {
     <section className="mx-auto max-w-[1180px] px-[var(--spacing-section-x)] py-[var(--spacing-section-y)]">
       <SectionHead id="novedades" eyebrow="Versión 0.7.0" title="Qué hay de nuevo." dim="En el TV y en el celular." />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
         {/* iPhone: la novedad principal */}
         <Tile delay={0} className="md:col-span-2 lg:row-span-2">
           <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-accent/25 blur-3xl" />

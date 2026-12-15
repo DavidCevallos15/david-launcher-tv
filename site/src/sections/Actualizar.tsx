@@ -25,7 +25,7 @@ export function Actualizar() {
   ];
   return (
     <section id="actualizar" className="mx-auto max-w-[1180px] scroll-mt-28 px-[var(--spacing-section-x)]">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
         {cards.map(({ icon: Icon, title, body }, i) => (
           <Reveal key={title} delay={i * 0.08}>
             <div className="flex h-full gap-4 rounded-[var(--radius-card)] border border-line bg-card p-6">

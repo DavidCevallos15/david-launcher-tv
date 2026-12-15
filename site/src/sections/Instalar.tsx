@@ -27,7 +27,7 @@ export function Instalar() {
     <section className="mx-auto max-w-[1180px] px-[var(--spacing-section-x)] py-[var(--spacing-section-y)]">
       <SectionHead id="instalar" eyebrow="Instalación" title="Instálalo en dos pasos." dim="Primero el TV, luego el celular." />
 
-      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <Reveal>
           <section aria-labelledby="paso-tv" className="h-full rounded-[var(--radius-card)] border border-line bg-card p-6 md:p-8">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">Paso 1 · En el televisor</p>
