@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 import { Hero, HERO_DURATION, HERO_FPS } from "./Hero";
 import { Scrub, SCRUB_FRAMES } from "./Scrub";
+import { MockPhone, MockTv, MockWallpaper } from "./Mockups";
 
 export const Root: React.FC = () => (
   <>
@@ -10,5 +11,11 @@ export const Root: React.FC = () => (
     {/* Secuencias para el hero scrubbeado por scroll (se exportan como frames WebP) */}
     <Composition id="Scrub" component={Scrub} durationInFrames={SCRUB_FRAMES} fps={30} width={1920} height={1080} />
     <Composition id="ScrubMobile" component={Scrub} durationInFrames={SCRUB_FRAMES} fps={30} width={1080} height={2000} defaultProps={{ layout: "mobile" as const }} />
+    {/* Mockups estáticos para el bento */}
+    <Composition id="MockPhone" component={MockPhone} durationInFrames={1} fps={30} width={760} height={1380} />
+    <Composition id="MockTv" component={MockTv} durationInFrames={1} fps={30} width={1280} height={720} />
+    {[0, 1, 2, 3].map((i) => (
+      <Composition key={i} id={`MockWallpaper${i}`} component={MockWallpaper} durationInFrames={1} fps={30} width={800} height={450} defaultProps={{ index: i }} />
+    ))}
   </>
 );

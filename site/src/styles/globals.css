@@ -24,6 +24,31 @@
   --spacing-section-y: clamp(4rem, 9vw, 8rem);
 
   --animate-hint: hint 1.8s var(--ease-interactive) infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-key: key 3.2s var(--ease-feedback) infinite;
+  --animate-wall: wall 12s linear infinite;
+  --animate-airmouse: airmouse 6s ease-in-out infinite;
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(.6deg); }
+  }
+  /* cada tecla del D-pad se ilumina en su turno (delay por tecla) */
+  @keyframes key {
+    0%, 18%, 100% { background: rgba(255,255,255,.04); color: rgba(244,244,246,.55); box-shadow: none; }
+    6% { background: rgba(61,90,254,.9); color: #fff; box-shadow: 0 0 28px rgba(61,90,254,.7); }
+  }
+  /* 4 fondos, 3 s cada uno, con fundido */
+  @keyframes wall {
+    0% { opacity: 0; transform: scale(1.08); }
+    4%, 25% { opacity: 1; }
+    29%, 100% { opacity: 0; transform: scale(1); }
+  }
+  @keyframes airmouse {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(70px, -26px); }
+    50% { transform: translate(130px, 18px); }
+    75% { transform: translate(52px, 34px); }
+  }
   @keyframes hint {
     0%, 100% { transform: translateY(0); opacity: .5; }
     50% { transform: translateY(6px); opacity: 1; }
