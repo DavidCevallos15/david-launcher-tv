@@ -11,8 +11,8 @@ android {
         applicationId = "dev.davidcevallos.launchertv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.7.0"
     }
 
     // Firma de release estable (la misma en cada versión, para que las actualizaciones se instalen encima).
@@ -31,7 +31,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
@@ -45,5 +45,8 @@ android {
     }
 }
 
-// Sin dependencias de AndroidX: framework puro + Kotlin stdlib.
+// Sin dependencias de AndroidX: framework puro + Kotlin stdlib + protocolo propio :remote-core.
 // Menos clases cargadas = menos RAM en un TV con 1.5–2 GB.
+dependencies {
+    implementation(project(":remote-core"))
+}

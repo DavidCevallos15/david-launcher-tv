@@ -28,6 +28,8 @@ class RemoteSession private constructor(
         /** Hay texto esperando: el TV todavía no tiene un campo con su teclado abierto. */
         fun onTextQueued() {}
         fun onDisconnected(error: Throwable?) {}
+        /** Resultado de lanzar un acceso directo (app link): permite feedback y fallback local. */
+        fun onAppLinkResult(ok: Boolean, message: String) {}
         /** Una línea por mensaje (salvo ping/pong y audio) para el panel de diagnóstico. */
         fun onLog(line: String) {}
     }
@@ -66,7 +68,12 @@ class RemoteSession private constructor(
     /** Texto del campo del TV: lo que el usuario pidió, o lo último que reportó el TV. */
     @Volatile var fieldText = ""; private set
     @Volatile var tvFeatures = 0; private set
-    @Volatile private var pendingLinks: List<String> = emptyList()
+    @Volatile var currentApp = ""; private set
+    private val linkLock = Any()
+    private var pendingLinks: List<String> = emptyList()
+    private var launchSeq = 0
+    private var launchLabel = ""
+    private var launchBeforeApp = ""
     @Volatile private var voiceCallback: ((Int?) -> Unit)? = null
 
     val voiceSupported get() = features and Remote.F_VOICE != 0
@@ -89,9 +96,8 @@ class RemoteSession private constructor(
     private fun handle(msg: ProtoMessage) {
         if (!msg.has(Remote.PING_REQUEST)) listener.onLog("← " + Remote.describe(msg))
         msg.message(Remote.ERROR)?.let {
-            // Si un app link falló, probar el siguiente formato
-            val next = pendingLinks.firstOrNull()
-            if (next != null) { pendingLinks = pendingLinks.drop(1); sendLogged(Remote.appLink(next)) }
+            // Si un app link falló, probar el siguiente formato de inmediato
+            advanceAppLink(fromError = true)
             return
         }
         msg.message(Remote.CONFIGURE)?.let { cfg ->
@@ -112,7 +118,12 @@ class RemoteSession private constructor(
         msg.message(Remote.IME_KEY_INJECT)?.let { ime ->
             val app = ime.message(1)
             val field = ime.message(2)
-            app?.string(12)?.takeIf { it.isNotEmpty() }?.let(listener::onCurrentApp)
+            app?.string(12)?.takeIf { it.isNotEmpty() }?.let { pkg ->
+                val changed = pkg != currentApp
+                currentApp = pkg
+                listener.onCurrentApp(pkg)
+                if (changed) markAppLinkOpened(pkg)
+            }
             val hasField = app?.has(1) == true || field != null
             synchronized(imeLock) {
                 if (!hasField) {
@@ -238,15 +249,72 @@ class RemoteSession private constructor(
 
 
     /**
-     * Abre una app. Prueba los formatos en orden: si el TV responde con error, envía el siguiente.
-     * Package name → market://launch?id=…; también acepta deep links (https://…).
+     * Abre una app. Prueba los enlaces en orden: si el TV responde con error O no cambia de app en ~1.3 s,
+     * intenta el siguiente formato automáticamente y notifica el resultado a [Listener.onAppLinkResult].
      */
-    fun launch(vararg appIdsOrLinks: String) {
-        val links = appIdsOrLinks.map { if ("://" in it) it else "market://launch?id=$it" }
+    fun launch(vararg appIdsOrLinks: String, label: String = "") {
+        val links = appIdsOrLinks.map { if ("://" in it) it else "market://launch?id=$it" }.distinct()
         if (links.isEmpty()) return
-        if (features and Remote.F_APP_LINK == 0) listener.onLog("⚠ el TV no activó APP_LINK: puede ignorar el app link")
-        pendingLinks = links.drop(1)
-        sendLogged(Remote.appLink(links.first()))
+        if (features and Remote.F_APP_LINK == 0) {
+            listener.onLog("⚠ el TV no activó APP_LINK (features=$features)")
+            listener.onAppLinkResult(false, "Tu TV no habilitó APP_LINK por control remoto")
+            return
+        }
+        val seq: Int
+        val first = links.first()
+        synchronized(linkLock) {
+            seq = ++launchSeq
+            launchLabel = label
+            launchBeforeApp = currentApp
+            pendingLinks = links.drop(1)
+        }
+        sendLogged(Remote.appLink(first))
+        scheduleAppLinkWatchdog(seq)
+    }
+
+    private fun scheduleAppLinkWatchdog(seq: Int) {
+        writer.schedule({
+            val active = synchronized(linkLock) { seq == launchSeq }
+            if (active) advanceAppLink(fromError = false)
+        }, APP_LINK_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    }
+
+    private fun advanceAppLink(fromError: Boolean) {
+        val next: String?
+        val seq: Int
+        val label: String
+        synchronized(linkLock) {
+            next = pendingLinks.firstOrNull()
+            seq = launchSeq
+            label = launchLabel
+            if (next != null) {
+                pendingLinks = pendingLinks.drop(1)
+            } else {
+                // Se agotaron todos los candidatos sin cambio de app
+                launchSeq++
+            }
+        }
+        if (next != null) {
+            listener.onLog(if (fromError) "↻ TV devolvió error; probando $next" else "↻ sin respuesta del TV; probando $next")
+            sendLogged(Remote.appLink(next))
+            scheduleAppLinkWatchdog(seq)
+        } else {
+            val name = label.ifBlank { "la app" }
+            listener.onLog("⚠ $name no respondió a ningún app link")
+            listener.onAppLinkResult(false, "El TV no abrió $name")
+        }
+    }
+
+    private fun markAppLinkOpened(pkg: String) {
+        val label = synchronized(linkLock) {
+            if (launchLabel.isEmpty() || pkg == launchBeforeApp) return
+            val l = launchLabel
+            launchLabel = ""
+            pendingLinks = emptyList()
+            launchSeq++
+            l
+        }
+        listener.onAppLinkResult(true, "Abriendo $label")
     }
 
     private fun sendLogged(bytes: ByteArray) {
@@ -318,6 +386,7 @@ class RemoteSession private constructor(
 
         private const val NONE = Int.MIN_VALUE
         private const val ECHO_TIMEOUT_MS = 700L
+        private const val APP_LINK_TIMEOUT_MS = 1_300L
         private const val QUEUE_TTL_MS = 30_000L
         const val PORT = 6466
         private const val VOICE_MIN = 8 * 1024

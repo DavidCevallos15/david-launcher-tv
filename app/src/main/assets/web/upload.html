@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fondos · David Launcher TV</title>
+<style>
+  :root {
+    --bg: #0b0d14; --card: #151926; --line: #272d42; --text: #f5f7ff;
+    --muted: #98a2c3; --accent: #4da3ff; --ok: #34d399; --err: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 18px 16px 40px;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 4px 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 18px; margin-bottom: 16px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], input[type="tel"] {
+    width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line);
+    background: #0e111b; color: var(--text); padding: 0 14px; font-size: 18px;
+    letter-spacing: 0.12em; text-align: center;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; height: 48px; border: 0; border-radius: 12px;
+    background: var(--accent); color: #051122; font-weight: 700; font-size: 16px;
+    cursor: pointer; margin-top: 10px;
+  }
+  .btn.alt { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.danger { background: rgba(248,113,113,.15); color: var(--err); border: 1px solid rgba(248,113,113,.35); }
+  .btn.sm { height: 34px; width: auto; padding: 0 12px; font-size: 13px; margin-top: 0; }
+  .btn:disabled { opacity: .45; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .bar { height: 8px; background: #0e111b; border-radius: 99px; overflow: hidden; margin-top: 12px; display: none; }
+  .bar > div { height: 100%; width: 0%; background: var(--accent); transition: width .12s; }
+  .msg { margin-top: 12px; font-size: 14px; min-height: 20px; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--err); }
+  .item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 0; border-bottom: 1px solid var(--line);
+  }
+  .item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 99px;
+    background: rgba(52,211,153,.16); color: var(--ok); font-size: 11px; font-weight: 700;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fondos del TV</h1>
+  <p class="sub">Sube fotos o videos cortos desde tu iPhone o Android directo a David Launcher TV.</p>
+
+  <section id="pinCard" class="card">
+    <label for="pinInput">Código PIN de 6 dígitos que aparece en tu TV</label>
+    <input id="pinInput" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+    <button id="connectBtn" class="btn">Conectar al TV</button>
+    <div id="pinMsg" class="msg"></div>
+  </section>
+
+  <div id="appArea" class="hidden">
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong>Subir imagen o video</strong>
+        <span id="quotaText" class="meta"></span>
+      </div>
+      <input id="fileInput" type="file" accept="image/*,video/*" class="hidden">
+      <button id="pickBtn" class="btn">Elegir foto o video</button>
+      <label class="check">
+        <input id="applyNow" type="checkbox" checked>
+        Aplicar este fondo inmediatamente en el TV
+      </label>
+      <label class="check">
+        <input id="optimizeImg" type="checkbox" checked>
+        Optimizar fotos a 1080p antes de enviar (recomendado en iPhone)
+      </label>
+      <div id="progressBar" class="bar"><div id="progressFill"></div></div>
+      <div id="uploadMsg" class="msg"></div>
+      <p class="meta" style="margin:10px 0 0">
+        Imágenes: JPG, PNG, WebP (máx. <span id="maxImg">15</span> MB).<br>
+        Videos cortos: MP4 / WebM hasta 1080p y <span id="maxSec">30</span> s (máx. <span id="maxVid">40</span> MB).
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong>Tus fondos en el TV</strong>
+        <button id="autoBtn" class="btn alt sm">Modo automático</button>
+      </div>
+      <div id="listArea" class="meta">Cargando…</div>
+      <button id="resetBtn" class="btn danger" style="margin-top:16px">Restablecer fondos por defecto</button>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = new URLSearchParams(location.search).get('t') || '';
+
+function setMsg(el, text, cls) {
+  el.textContent = text || '';
+  el.className = 'msg' + (cls ? ' ' + cls : '');
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'X-Auth-Token': token }, opts.headers || {});
+  const res = await fetch(path, Object.assign({}, opts, { headers }));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('Error HTTP ' + res.status));
+  return data;
+}
+
+async function connect(pin) {
+  token = (pin || '').trim();
+  if (!token) { setMsg($('pinMsg'), 'Ingresa el PIN mostrado en el TV.', 'err'); return; }
+  setMsg($('pinMsg'), 'Conectando…');
+  try {
+    const st = await api('/api/status');
+    $('maxImg').textContent = st.maxImageMb;
+    $('maxVid').textContent = st.maxVideoMb;
+    $('maxSec').textContent = st.maxVideoSec;
+    $('quotaText').textContent = st.usedMb + ' / ' + st.quotaMb + ' MB';
+    $('pinCard').classList.add('hidden');
+    $('appArea').classList.remove('hidden');
+    await refreshList();
+  } catch (e) {
+    setMsg($('pinMsg'), e.message, 'err');
+  }
+}
+
+async function refreshList() {
+  try {
+    const data = await api('/api/wallpapers');
+    const st = await api('/api/status');
+    $('quotaText').textContent = st.usedMb + ' / ' + st.quotaMb + ' MB';
+    const box = $('listArea');
+    if (!data.items.length) {
+      box.innerHTML = '<p class="meta">Aún no has subido fondos propios. El TV usa los degradados integrados.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    data.items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      const left = document.createElement('div');
+      const title = document.createElement('div');
+      title.textContent = item.name + ' ';
+      if (item.active) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = 'Activo';
+        title.appendChild(b);
+      }
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = (item.kind === 'video' ? 'Video' : 'Imagen') + ' · ' + item.sizeKb + ' KB';
+      left.appendChild(title);
+      left.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'row';
+      const applyB = document.createElement('button');
+      applyB.className = 'btn alt sm';
+      applyB.textContent = 'Usar';
+      applyB.onclick = async () => {
+        await api('/api/wallpapers/' + encodeURIComponent(item.id) + '/select', { method: 'POST' });
+        refreshList();
+      };
+      const renB = document.createElement('button');
+      renB.className = 'btn alt sm';
+      renB.textContent = 'Nombre';
+      renB.onclick = async () => {
+        const next = prompt('Nuevo nombre para el fondo:', item.name);
+        if (!next || !next.trim()) return;
+        await api('/api/wallpapers/' + encodeURIComponent(item.id) + '/rename', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: next.trim() }),
+        });
+        refreshList();
+      };
+      const delB = document.createElement('button');
+      delB.className = 'btn danger sm';
+      delB.textContent = 'Borrar';
+      delB.onclick = async () => {
+        if (!confirm('¿Eliminar "' + item.name + '" del TV?')) return;
+        await api('/api/wallpapers/' + encodeURIComponent(item.id), { method: 'DELETE' });
+        refreshList();
+      };
+      actions.append(applyB, renB, delB);
+      row.append(left, actions);
+      box.appendChild(row);
+    });
+  } catch (e) {
+    $('listArea').textContent = 'No se pudo cargar la lista: ' + e.message;
+  }
+}
+
+function optimizeImageBlob(file) {
+  return new Promise((resolve) => {
+    if (!file.type.startsWith('image/') || !$('optimizeImg').checked) { resolve(file); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxW = 1920, maxH = 1080;
+      const scale = Math.min(1, maxW / img.width, maxH / img.height);
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => resolve(blob || file), 'image/jpeg', 0.86);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+async function uploadFile(file) {
+  $('pickBtn').disabled = true;
+  $('progressBar').style.display = 'block';
+  $('progressFill').style.width = '5%';
+  setMsg($('uploadMsg'), 'Preparando ' + file.name + '…');
+  try {
+    const payload = await optimizeImageBlob(file);
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload', true);
+      xhr.setRequestHeader('X-Auth-Token', token);
+      xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+      xhr.setRequestHeader('X-Apply', $('applyNow').checked ? 'true' : 'false');
+      xhr.upload.onprogress = ev => {
+        if (ev.lengthComputable) {
+          const pct = Math.round((ev.loaded / ev.total) * 100);
+          $('progressFill').style.width = pct + '%';
+          setMsg($('uploadMsg'), 'Subiendo… ' + pct + '%');
+        }
+      };
+      xhr.onload = () => {
+        const res = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300) resolve(res);
+        else reject(new Error(res.error || ('Error HTTP ' + xhr.status)));
+      };
+      xhr.onerror = () => reject(new Error('Se perdió la conexión con el TV.'));
+      xhr.send(payload);
+    });
+    setMsg($('uploadMsg'), '✓ Fondo subido correctamente al TV.', 'ok');
+    await refreshList();
+  } catch (e) {
+    setMsg($('uploadMsg'), e.message, 'err');
+  } finally {
+    $('pickBtn').disabled = false;
+    setTimeout(() => { $('progressBar').style.display = 'none'; $('progressFill').style.width = '0%'; }, 900);
+    $('fileInput').value = '';
+  }
+}
+
+$('connectBtn').onclick = () => connect($('pinInput').value);
+$('pickBtn').onclick = () => $('fileInput').click();
+$('fileInput').onchange = e => { if (e.target.files[0]) uploadFile(e.target.files[0]); };
+$('autoBtn').onclick = async () => {
+  await api('/api/wallpapers/auto/select', { method: 'POST' });
+  setMsg($('uploadMsg'), '✓ Modo automático activado en el TV.', 'ok');
+  refreshList();
+};
+$('resetBtn').onclick = async () => {
+  if (!confirm('¿Borrar todos tus fondos propios y volver a los degradados por defecto?')) return;
+  await api('/api/wallpapers/reset', { method: 'POST' });
+  setMsg($('uploadMsg'), '✓ Fondos restablecidos por defecto.', 'ok');
+  refreshList();
+};
+
+if (token) {
+  $('pinInput').value = token;
+  connect(token);
+}
+</script>
+</body>
+</html>

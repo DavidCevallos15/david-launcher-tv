@@ -30,6 +30,10 @@ class WallpaperRotator(
     private val video: SurfaceView,
 ) {
     private val store = WallpaperStore(context)
+    private val prefs = LauncherPrefs(context)
+
+    // Elegir fondo (desde el iPhone o la pantalla Fondos) solo guarda la preferencia: aplicarlo al instante.
+    private val selectionListener = prefs.onWallpaperChanged { forceReload() }
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -43,6 +47,7 @@ class WallpaperRotator(
     private var visible = false
     private var pendingVideo: WallpaperItem? = null
     private var videoRetries = 0
+    private var lowMemoryStaticFallback = false
 
     private val midnightTick = Runnable { refresh(); scheduleMidnight() }
 
@@ -66,9 +71,34 @@ class WallpaperRotator(
 
     fun start() {
         visible = true
+        lowMemoryStaticFallback = false
         refresh()
         scheduleMidnight()
         if (prepared) player?.takeIf { !it.isPlaying }?.start()
+    }
+
+    /** Fuerza recargar el catálogo y aplicar el fondo vigente (tras subir, borrar o restablecer). */
+    fun forceReload() {
+        store.invalidateCache()
+        currentId = null
+        if (visible) refresh()
+    }
+
+    /** En TVs con poca RAM, libera el decodificador de video y conserva el fotograma estático ligero. */
+    fun onTrimMemory(level: Int) {
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL && currentIsVideo) {
+            lowMemoryStaticFallback = true
+            releasePlayer()
+            video.visibility = View.GONE
+            val id = currentId ?: return
+            io.execute {
+                val item = store.all().firstOrNull { it.id == id } ?: return@execute
+                val frame = store.load(item, 1280, 720, Bitmap.Config.RGB_565) ?: return@execute
+                main.post {
+                    if (currentId == id) showStaticFrame(frame) else frame.recycle()
+                }
+            }
+        }
     }
 
     fun stop() {
@@ -78,6 +108,7 @@ class WallpaperRotator(
     }
 
     fun release() {
+        prefs.unlisten(selectionListener)
         stop()
         releasePlayer()
         io.shutdownNow()
@@ -102,7 +133,7 @@ class WallpaperRotator(
         }
         currentId = item.id
         videoRetries = 0
-        if (item.kind == WallpaperItem.Kind.VIDEO) {
+        if (item.kind == WallpaperItem.Kind.VIDEO && !lowMemoryStaticFallback) {
             currentIsVideo = true
             playVideo(item)
         } else {
@@ -145,13 +176,25 @@ class WallpaperRotator(
         }.start()
     }
 
+    private fun showStaticFrame(bmp: Bitmap) {
+        val old = currentBitmap
+        currentBitmap = bmp
+        front.setImageBitmap(bmp)
+        if (old != null && old !== bmp && !old.isRecycled) old.recycle()
+    }
+
     // ---------- Video ----------
 
     private fun playVideo(item: WallpaperItem) {
-        // Con un video encima, la imagen de abajo solo gasta RAM.
-        front.setImageDrawable(null)
-        currentBitmap?.takeIf { !it.isRecycled }?.recycle()
-        currentBitmap = null
+        // Mantener el primer fotograma visible hasta que el decodificador pinte el primer frame real (evita flash negro).
+        if (currentBitmap == null) {
+            io.execute {
+                val poster = store.load(item, 1280, 720, Bitmap.Config.RGB_565) ?: return@execute
+                main.post {
+                    if (currentId == item.id && !prepared) showStaticFrame(poster) else poster.recycle()
+                }
+            }
+        }
 
         val s = surface
         if (s == null) {
@@ -170,6 +213,15 @@ class WallpaperRotator(
             mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING) // center-crop sin matrices
             mp.isLooping = true
             mp.setVolume(0f, 0f)
+            mp.setOnInfoListener { _, what, _ ->
+                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                    // Ya se dibuja el video: ahora sí liberamos el bitmap estático para ahorrar RAM.
+                    front.setImageDrawable(null)
+                    currentBitmap?.takeIf { !it.isRecycled }?.recycle()
+                    currentBitmap = null
+                }
+                false
+            }
             mp.setOnPreparedListener {
                 prepared = true
                 if (visible) it.start()
@@ -200,6 +252,7 @@ class WallpaperRotator(
         prepared = false
         player?.run {
             setOnPreparedListener(null)
+            setOnInfoListener(null)
             setOnErrorListener(null)
             runCatching { stop() }
             release()

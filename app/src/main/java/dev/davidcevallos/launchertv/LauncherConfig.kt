@@ -7,26 +7,29 @@ package dev.davidcevallos.launchertv
 object LauncherConfig {
 
     /**
-     * Apps que se proponen en el dock la primera vez, en este orden. Solo aparecen
-     * las que estén instaladas, así el launcher funciona igual en Android TV,
-     * Google TV o Fire TV sin tocar código. Luego se fijan/quitan con OK largo.
+     * Servicios sugeridos en el dock la primera vez, agrupados por variantes de paquete según fabricante/región.
+     * Se elige a lo sumo una variante instalada por grupo para no duplicar la misma plataforma.
      */
-    val defaultDockCandidates: List<String> = listOf(
-        "com.netflix.ninja",                       // Netflix
-        "com.google.android.youtube.tv",           // YouTube (TV)
-        "com.google.android.youtube.tvunplugged",  // YouTube TV
-        "com.disney.disneyplus",                   // Disney+
-        "com.amazon.amazonvideo.livingroom",       // Prime Video (Android TV)
-        "com.amazon.avod",                         // Prime Video (Fire TV)
-        "com.wbd.stream",                          // Max
-        "com.apple.atve.androidtv.appletv",        // Apple TV
-        "com.spotify.tv.android",                  // Spotify
-        "com.plexapp.android",                     // Plex
-        "org.xbmc.kodi",                           // Kodi
-        "org.videolan.vlc",                        // VLC
-        "tv.twitch.android.app",                   // Twitch
-        "com.crunchyroll.crunchyroid",             // Crunchyroll
+    val defaultDockGroups: List<List<String>> = listOf(
+        listOf("com.netflix.ninja", "com.netflix.mediaclient"),                                      // Netflix
+        listOf("com.google.android.youtube.tv", "com.google.android.youtube", "com.liskovsoft.smarttubetv.beta", "com.teamsmart.videomanager.tv"), // YouTube / SmartTube
+        listOf("com.google.android.youtube.tvunplugged"),                                            // YouTube TV
+        listOf("com.disney.disneyplus", "in.startv.hotstar"),                                        // Disney+
+        listOf("com.amazon.amazonvideo.livingroom", "com.amazon.avod", "com.amazon.avod.thirdpartyclient"), // Prime Video
+        listOf("com.wbd.stream", "com.hbo.hbonow", "com.hbo.android.app"),                           // Max / HBO
+        listOf("com.apple.atve.androidtv.appletv", "com.apple.atve.sony.appletv", "com.apple.atve.amazon.appletv"), // Apple TV
+        listOf("com.spotify.tv.android", "com.spotify.music"),                                       // Spotify
+        listOf("com.cbs.ott", "com.paramount.plus"),                                                 // Paramount+
+        listOf("com.plexapp.android"),                                                               // Plex
+        listOf("org.xbmc.kodi"),                                                                     // Kodi
+        listOf("org.videolan.vlc"),                                                                  // VLC
+        listOf("tv.twitch.android.app"),                                                             // Twitch
+        listOf("com.crunchyroll.crunchyroid"),                                                       // Crunchyroll
+        listOf("tv.pluto.android"),                                                                  // Pluto TV
     )
+
+    /** Lista plana de candidatos por defecto (compatibilidad). */
+    val defaultDockCandidates: List<String> = defaultDockGroups.flatten()
 
     /** Máximo de apps del dock cuando se usa la lista por defecto. */
     const val DEFAULT_DOCK_MAX = 8
@@ -43,4 +46,12 @@ object LauncherConfig {
     /** Resolución objetivo al decodificar: nunca más que el panel, para no gastar RAM. */
     const val MAX_WALLPAPER_W = 1920
     const val MAX_WALLPAPER_H = 1080
+
+    /** Límites de seguridad y memoria para subida de fondos propios. */
+    const val MAX_IMAGE_UPLOAD_BYTES = 15L * 1024 * 1024
+    const val MAX_VIDEO_UPLOAD_BYTES = 40L * 1024 * 1024
+    const val MAX_VIDEO_DURATION_MS = 30_000L
+    const val MAX_WALLPAPER_QUOTA_BYTES = 500L * 1024 * 1024
+    const val MIN_FREE_DISK_BYTES = 150L * 1024 * 1024
+    const val UPLOAD_DEFAULT_PORT = 8765
 }

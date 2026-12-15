@@ -41,7 +41,9 @@ class MainActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
     private val prefs by lazy { getSharedPreferences("tv", MODE_PRIVATE) }
     private val identity by lazy { IdentityStore.loadOrCreate(this) }
+    private val shortcutStore by lazy { ShortcutStore(this) }
     private var lastError: Throwable? = null
+    private var lastLaunchedShortcut: RemoteShortcut? = null
     private lateinit var discovery: TvDiscovery
 
     @Volatile private var session: RemoteSession? = null
@@ -260,6 +262,27 @@ class MainActivity : Activity() {
 
         override fun onLog(line: String) = main.post { log(line) }.let { }
 
+        override fun onAppLinkResult(ok: Boolean, message: String) = main.post {
+            if (ok) {
+                statusText.text = message
+                main.removeCallbacks(restoreStatus)
+                main.postDelayed(restoreStatus, 2_500)
+            } else {
+                val shortcut = lastLaunchedShortcut
+                statusText.text = message
+                Toast.makeText(
+                    this@MainActivity,
+                    "$message · Si el TV bloquea accesos directos, ábrela desde el inicio del TV",
+                    Toast.LENGTH_LONG,
+                ).show()
+                main.removeCallbacks(restoreStatus)
+                main.postDelayed(restoreStatus, 4_000)
+                if (shortcut != null) {
+                    log("⚠ Falló abrir ${shortcut.label} (${shortcut.packages.joinToString()})")
+                }
+            }
+        }.let { }
+
         override fun onFieldText(text: String) = main.post { syncFieldFromTv(text) }.let { }
 
         override fun onTextQueued() = main.post {
@@ -331,20 +354,240 @@ class MainActivity : Activity() {
             }
         }
 
+        renderShortcuts()
+    }
+
+    private fun renderShortcuts() {
         val apps = findViewById<LinearLayout>(R.id.apps)
+        apps.removeAllViews()
         addAssistantChip(apps)
-        SHORTCUTS.forEach { (label, target) ->
+        val shortcuts = shortcutStore.load()
+        shortcuts.forEachIndexed { index, shortcut ->
             apps.addView(Button(this, null, 0, R.style.Chip).apply {
-                text = label
+                text = shortcut.label
                 layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginEnd = dp(8) }
                 setOnClickListener {
                     it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    when (target) {
-                        is Int -> send(target)
-                        is Array<*> -> session?.launch(*target.map { it as String }.toTypedArray()) ?: connect()
-                    }
+                    triggerShortcut(shortcut)
+                }
+                setOnLongClickListener {
+                    showShortcutOptions(index, shortcuts)
+                    true
                 }
             })
+        }
+        apps.addView(Button(this, null, 0, R.style.Chip).apply {
+            text = "Enviar fondo"
+            layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginEnd = dp(8) }
+            setOnClickListener { startSendWallpaperFlow() }
+        })
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            apps.addView(Button(this, null, 0, R.style.Chip).apply {
+                text = "Mouse (Beta)"
+                layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginEnd = dp(8) }
+                setOnClickListener { startActivity(Intent(this@MainActivity, AirMouseActivity::class.java)) }
+            })
+        }
+        apps.addView(Button(this, null, 0, R.style.Chip).apply {
+            text = "＋ Editar"
+            layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginEnd = dp(8) }
+            setOnClickListener { openShortcutEditor() }
+        })
+    }
+
+    private fun triggerShortcut(shortcut: RemoteShortcut) {
+        if (shortcut.keyCode != null) {
+            send(shortcut.keyCode)
+            return
+        }
+        val s = session
+        if (s == null) {
+            connect()
+            Toast.makeText(this, "Conectando al TV… intenta de nuevo al conectar", Toast.LENGTH_SHORT).show()
+            return
+        }
+        lastLaunchedShortcut = shortcut
+        val candidates = (shortcut.links + shortcut.packages).distinct().toTypedArray()
+        if (candidates.isEmpty()) {
+            Toast.makeText(this, "Este acceso no tiene enlace ni paquete configurado", Toast.LENGTH_SHORT).show()
+            return
+        }
+        statusText.text = "Abriendo ${shortcut.label}…"
+        main.removeCallbacks(restoreStatus)
+        main.postDelayed(restoreStatus, 3_000)
+        s.launch(*candidates, label = shortcut.label)
+    }
+
+    private fun showShortcutOptions(index: Int, list: MutableList<RemoteShortcut>) {
+        val item = list.getOrNull(index) ?: return
+        val actions = ArrayList<Pair<String, () -> Unit>>()
+        if (index > 0) {
+            actions += "Mover a la izquierda" to {
+                list.add(index - 1, list.removeAt(index))
+                shortcutStore.save(list)
+                renderShortcuts()
+            }
+        }
+        if (index < list.lastIndex) {
+            actions += "Mover a la derecha" to {
+                list.add(index + 1, list.removeAt(index))
+                shortcutStore.save(list)
+                renderShortcuts()
+            }
+        }
+        actions += "Quitar acceso" to {
+            list.removeAt(index)
+            shortcutStore.save(list)
+            renderShortcuts()
+        }
+        actions += "Editar todos…" to { openShortcutEditor() }
+        actions += getString(R.string.cancel) to { }
+        AlertDialog.Builder(this)
+            .setTitle(item.label)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+            .show()
+    }
+
+    private fun openShortcutEditor() {
+        val current = shortcutStore.load()
+        val currentIds = current.map { it.id }.toHashSet()
+        val catalog = ShortcutStore.CATALOG
+        val labels = catalog.map { it.label }.toTypedArray()
+        val checked = BooleanArray(catalog.size) { catalog[it].id in currentIds }
+
+        AlertDialog.Builder(this)
+            .setTitle("Accesos directos")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
+            .setPositiveButton("Guardar") { _, _ ->
+                val custom = current.filter { s -> catalog.none { it.id == s.id } }
+                val selectedCatalog = catalog.filterIndexed { i, _ -> checked[i] }
+                val ordered = current.filter { s -> selectedCatalog.any { it.id == s.id } } +
+                    selectedCatalog.filter { s -> current.none { it.id == s.id } } +
+                    custom
+                shortcutStore.save(ordered)
+                renderShortcuts()
+            }
+            .setNeutralButton("Añadir paquete…") { _, _ -> promptCustomShortcut() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun promptCustomShortcut() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val nameInput = EditText(this).apply { hint = "Nombre (ej. Pluto TV)"; setSingleLine() }
+        val pkgInput = EditText(this).apply {
+            hint = "Paquete o URL (ej. tv.pluto.android o https://…)"
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        box.addView(nameInput)
+        box.addView(pkgInput)
+        AlertDialog.Builder(this)
+            .setTitle("Nuevo acceso directo")
+            .setView(box)
+            .setPositiveButton("Agregar") { _, _ ->
+                val label = nameInput.text.toString().trim()
+                val target = pkgInput.text.toString().trim()
+                if (label.isEmpty() || target.isEmpty()) {
+                    Toast.makeText(this, "Completa nombre y paquete/URL", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val list = shortcutStore.load()
+                val isUrl = "://" in target
+                list += RemoteShortcut(
+                    id = "custom_${System.currentTimeMillis()}",
+                    label = label,
+                    links = if (isUrl) listOf(target) else listOf("market://launch?id=$target"),
+                    packages = if (isUrl) emptyList() else listOf(target),
+                )
+                shortcutStore.save(list)
+                renderShortcuts()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private var pendingUploadPin: String = ""
+    private var pendingUploadPort: Int = WallpaperUploader.DEFAULT_PORT
+
+    private fun startSendWallpaperFlow() {
+        val ip = host
+        if (ip.isNullOrBlank()) {
+            Toast.makeText(this, "Primero conéctate a tu TV", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+        }
+        val pinField = EditText(this).apply {
+            hint = "PIN de 6 dígitos (Fondos → Subir fondo en el TV)"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(InputFilter.LengthFilter(6))
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            textSize = 22f
+            letterSpacing = 0.2f
+        }
+        val portField = EditText(this).apply {
+            hint = "Puerto (por defecto ${WallpaperUploader.DEFAULT_PORT})"
+            setText(pendingUploadPort.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        box.addView(pinField)
+        box.addView(portField)
+        AlertDialog.Builder(this)
+            .setTitle("Enviar fondo al TV")
+            .setMessage("En el TV abre Fondos → Subir fondo y escribe el PIN que aparece en pantalla.")
+            .setView(box)
+            .setPositiveButton("Elegir foto/video") { _, _ ->
+                val pin = pinField.text.toString().trim()
+                val port = portField.text.toString().trim().toIntOrNull() ?: WallpaperUploader.DEFAULT_PORT
+                if (pin.length != 6) {
+                    Toast.makeText(this, "Escribe el PIN de 6 dígitos mostrado en el TV", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                pendingUploadPin = pin
+                pendingUploadPort = port
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                }
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(pick, REQ_PICK_WALLPAPER)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, "No se encontró selector de archivos en este celular", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun uploadSelectedWallpaper(uri: android.net.Uri) {
+        val ip = host ?: return
+        val pin = pendingUploadPin
+        val port = pendingUploadPort
+        statusText.text = "Subiendo fondo al TV…"
+        io.execute {
+            val res = WallpaperUploader.upload(this, ip, port, pin, uri, applyNow = true) { pct ->
+                main.post { statusText.text = "Subiendo fondo… $pct%" }
+            }
+            main.post {
+                when (res) {
+                    is WallpaperUploader.UploadResult.Ok -> {
+                        Toast.makeText(this, "✓ Fondo enviado y aplicado: ${res.name}", Toast.LENGTH_LONG).show()
+                        if (ready) setStatus(Status.OK, getString(R.string.connected))
+                    }
+                    is WallpaperUploader.UploadResult.Error -> {
+                        Toast.makeText(this, res.message, Toast.LENGTH_LONG).show()
+                        if (ready) setStatus(Status.OK, getString(R.string.connected))
+                    }
+                }
+            }
         }
     }
 
@@ -522,8 +765,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != REQ_DICTATE || resultCode != RESULT_OK) return
-        data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(::onDictated)
+        if (resultCode != RESULT_OK) return
+        when (requestCode) {
+            REQ_DICTATE -> data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(::onDictated)
+            REQ_PICK_WALLPAPER -> data?.data?.let(::uploadSelectedWallpaper)
+        }
     }
 
     // ======================================================================
@@ -815,21 +1061,8 @@ class MainActivity : Activity() {
         private const val K_VOICE_LANG = "voice_lang"
         private const val REQ_MIC = 1
         private const val REQ_DICTATE = 2
+        private const val REQ_PICK_WALLPAPER = 3
         private const val DICTATE_TO_TV = 0
         private const val DICTATE_TO_FIELD = 1
-
-        /** Package name → se abre con market://launch; Int → tecla. */
-        /**
-         * Int → tecla. Array → formatos de app link en orden: si el TV responde con error al primero,
-         * se envía el siguiente (package vía market://launch, luego deep link https).
-         */
-        private val SHORTCUTS: List<Pair<String, Any>> = listOf(
-            "Netflix" to arrayOf("com.netflix.ninja", "https://www.netflix.com/title"),
-            "YouTube" to arrayOf("com.google.android.youtube.tv", "https://www.youtube.com"),
-            "Disney+" to arrayOf("com.disney.disneyplus", "https://www.disneyplus.com"),
-            "Spotify" to arrayOf("com.spotify.tv.android", "https://open.spotify.com"),
-            "Entrada" to Keys.TV_INPUT,
-            "Ajustes" to Keys.SETTINGS,
-        )
     }
 }

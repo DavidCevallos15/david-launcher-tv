@@ -21,7 +21,9 @@ class SectionStore(context: Context) {
 
         // Primera vez (o migración del dock plano de versiones anteriores): una sola sección.
         val seed = prefs.dockPackages
-            ?: LauncherConfig.defaultDockCandidates.filter(isInstalled).take(LauncherConfig.DEFAULT_DOCK_MAX)
+            ?: LauncherConfig.defaultDockGroups
+                .mapNotNull { group -> group.firstOrNull(isInstalled) }
+                .take(LauncherConfig.DEFAULT_DOCK_MAX)
         return mutableListOf(Section(DEFAULT_TITLE, seed.toMutableList())).also { save(it) }
     }
 

@@ -1,11 +1,20 @@
 package dev.davidcevallos.launchertv
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /** Preferencias del usuario. Todo lo editable desde el TV vive aquí; los valores son ids estables (no índices). */
 class LauncherPrefs(context: Context) {
 
     private val sp = context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+
+    /** Avisa (en el hilo principal) cuando cambia el fondo elegido; guarda la referencia para poder quitarlo. */
+    fun onWallpaperChanged(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == KEY_WALLPAPER) onChange() }
+            .also { sp.registerOnSharedPreferenceChangeListener(it) }
+
+    fun unlisten(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp.unregisterOnSharedPreferenceChangeListener(listener)
 
     // ---------- Fondo y dock ----------
 
@@ -154,6 +163,41 @@ class LauncherPrefs(context: Context) {
         get() = sp.getInt(KEY_AUTO_HIDE, 0)
         set(value) = sp.edit().putInt(KEY_AUTO_HIDE, value).apply()
 
+    /** Nombres personalizados para fondos del usuario (JSON: {"file:wp_...jpg": "Playa"}). */
+    var wallpaperNamesJson: String?
+        get() = sp.getString(KEY_WALLPAPER_NAMES, null)
+        set(value) = if (value == null) sp.edit().remove(KEY_WALLPAPER_NAMES).apply() else put(KEY_WALLPAPER_NAMES, value)
+
+    /** Indica si ya se completó u omitió la guía inicial de primer arranque. */
+    var onboardingDone: Boolean
+        get() = sp.getBoolean(KEY_ONBOARDING_DONE, false)
+        set(value) = put(KEY_ONBOARDING_DONE, value)
+
+    /** Última vez que se comprobó si hay una nueva versión en GitHub Releases. */
+    var lastUpdateCheckAt: Long
+        get() = sp.getLong(KEY_UPDATE_CHECK_AT, 0L)
+        set(value) = sp.edit().putLong(KEY_UPDATE_CHECK_AT, value).apply()
+
+    /** Control web / PWA para iPhone habilitado (opt-in; desactivado por defecto). */
+    var webRemoteEnabled: Boolean
+        get() = sp.getBoolean(KEY_WEB_REMOTE, false)
+        set(value) = put(KEY_WEB_REMOTE, value)
+
+    /** Control completo por ADB local (opt-in): el servicio se reconecta solo al arrancar. */
+    var adbControlEnabled: Boolean
+        get() = sp.getBoolean(KEY_ADB_CONTROL, false)
+        set(value) = put(KEY_ADB_CONTROL, value)
+
+    /** Dispositivos web (iPhone/navegador) autorizados (JSON array de tokens SHA-256 + etiquetas). */
+    var webRemoteTokensJson: String?
+        get() = sp.getString(KEY_WEB_REMOTE_TOKENS, null)
+        set(value) = if (value == null) sp.edit().remove(KEY_WEB_REMOTE_TOKENS).apply() else put(KEY_WEB_REMOTE_TOKENS, value)
+
+    /** Huella SHA-256 del certificado del TV fijada para el puente loopback de Control Web. */
+    var bridgeTvCertSha256: String?
+        get() = sp.getString(KEY_BRIDGE_CERT, null)
+        set(value) = if (value == null) sp.edit().remove(KEY_BRIDGE_CERT).apply() else put(KEY_BRIDGE_CERT, value)
+
     /** Borra todo lo estético (no toca fondo, dock ni ciudad). */
     fun resetStyle() {
         sp.edit()
@@ -198,5 +242,12 @@ class LauncherPrefs(context: Context) {
         const val KEY_GREET_BOOT = "greet_boot"
         const val KEY_SCREEN_OFF = "screen_off"
         const val KEY_CLOSE_ON_SLEEP = "close_on_sleep"
+        const val KEY_WALLPAPER_NAMES = "wallpaper_names"
+        const val KEY_ONBOARDING_DONE = "onboarding_done"
+        const val KEY_UPDATE_CHECK_AT = "update_check_at"
+        const val KEY_WEB_REMOTE = "web_remote_enabled"
+        const val KEY_ADB_CONTROL = "adb_control_enabled"
+        const val KEY_WEB_REMOTE_TOKENS = "web_remote_tokens"
+        const val KEY_BRIDGE_CERT = "bridge_tv_cert_sha256"
     }
 }

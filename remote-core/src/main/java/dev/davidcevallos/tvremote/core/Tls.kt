@@ -115,7 +115,7 @@ object PairingMath {
     }
 
     /** Big-endian sin el byte de signo que agrega BigInteger.toByteArray(). */
-    internal fun unsigned(n: BigInteger): ByteArray {
+    fun unsigned(n: BigInteger): ByteArray {
         val b = n.toByteArray()
         var i = 0
         while (i < b.size - 1 && b[i] == 0.toByte()) i++

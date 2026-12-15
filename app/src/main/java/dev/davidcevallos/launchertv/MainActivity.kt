@@ -77,6 +77,20 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Recibe altas/bajas/actualizaciones de apps para mantener el dock sincronizado sin reiniciar. */
+    private val packageEvents = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            dockSignature = ""
+            if (!isFinishing && !isDestroyed && moveView == null && hasWindowFocus()) {
+                val sig = computeDockSignature()
+                if (sig != dockSignature) {
+                    dockSignature = sig
+                    buildDock()
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -112,7 +126,17 @@ class MainActivity : BaseActivity() {
             findViewById<SurfaceView>(R.id.wallVideo),
         )
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        registerReceiver(
+            packageEvents,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            },
+        )
         SleepCleaner.register(this)
+        RemoteBridgeService.startIfEnabled(this)
     }
 
     override fun onResume() {
@@ -121,11 +145,16 @@ class MainActivity : BaseActivity() {
             recreate()
             return
         }
+        if (!prefs.onboardingDone) {
+            prefs.onboardingDone = true
+            startActivity(Intent(this, OnboardingActivity::class.java))
+            return
+        }
         moveHint.background = Theme.glassDrawable(this, 24f)
         welcomeLine.setBackgroundColor(Theme.accent(this))
         showMenu(animate = false)
         // Reconstruir el menú carga íconos de cada app (lento en este TV): solo si algo cambió desde la última vez.
-        val sig = listOf(prefs.sectionsJson, prefs.tileScale, prefs.accent, prefs.uiZoom, apps.pinnedPackages().size).joinToString("|")
+        val sig = computeDockSignature()
         if (sig != dockSignature || dock.childCount == 0) {
             dockSignature = sig
             buildDock()
@@ -165,8 +194,14 @@ class MainActivity : BaseActivity() {
         wallpapers.stop()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::wallpapers.isInitialized) wallpapers.onTrimMemory(level)
+    }
+
     override fun onDestroy() {
         unregisterReceiver(screenOff)
+        runCatching { unregisterReceiver(packageEvents) }
         header.release()
         showcase.release()
         wallpapers.release()
@@ -359,8 +394,14 @@ class MainActivity : BaseActivity() {
                 lateinit var tile: TileFactory.Tile
                 tile = tiles.appTile(
                     entry, w, live = isLive(entry.packageName, MediaHub.track),
-                    onLongClick = { startMove(tile.root) },
-                ) { launch(entry.intent) }
+                    onLongClick = { showTileActions(tile.root, entry) },
+                ) {
+                    AppLauncher.launch(this, entry.packageName, entry.label) {
+                        apps.unpin(entry.packageName)
+                        dockSignature = ""
+                        buildDock()
+                    }
+                }
                 tile.root.tag = entry.packageName
                 tileByPkg[entry.packageName] = tile
                 addTile(row, tile.root, gap)
@@ -600,6 +641,34 @@ class MainActivity : BaseActivity() {
     }
 
     // ---------- Varios ----------
+
+    private fun computeDockSignature(): String = listOf(
+        prefs.sectionsJson,
+        prefs.tileScale,
+        prefs.accent,
+        prefs.uiZoom,
+        apps.pinnedSignature(),
+    ).joinToString("|")
+
+    /** Menú rápido al mantener OK sobre una tarjeta: funciona también en controles sin tecla MENÚ. */
+    private fun showTileActions(view: View, entry: AppEntry) {
+        val options = arrayOf(
+            getString(R.string.tile_action_move),
+            getString(R.string.tile_action_remove),
+            getString(R.string.tile_action_edit_dock),
+            getString(android.R.string.cancel),
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle(entry.label)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> startMove(view)
+                    1 -> removeMoving(view)
+                    2 -> startActivity(Intent(this, DockEditorActivity::class.java))
+                }
+            }
+            .show()
+    }
 
     private fun openCustomize() = startActivity(Intent(this, CustomizeActivity::class.java))
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Necesario para comunicarse con el servidor HTTP efímero en red local (IPv4 RFC 1918) del launcher.
+         WallpaperUploader valida en código que el destino sea estrictamente una IP privada local. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
