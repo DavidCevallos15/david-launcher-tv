@@ -158,7 +158,7 @@ class CustomizeActivity : BaseActivity() {
         homeRow.onStep = { startActivity(android.content.Intent(this, DefaultLauncherGuideActivity::class.java)) }
         list.addView(homeRow.view)
 
-        val webRemoteRow = SettingRow(this, "Control desde iPhone / navegador (PWA)", arrows = false)
+        val webRemoteRow = SettingRow(this, getString(R.string.web_remote_title), arrows = false)
         webRemoteRow.value.text = if (prefs.webRemoteEnabled) "Activo ✓" else "Desactivado · OK"
         webRemoteRow.value.setTextColor(if (prefs.webRemoteEnabled) Theme.accent(this) else 0x99FFFFFF.toInt())
         webRemoteRow.onStep = { startActivity(android.content.Intent(this, WebRemoteActivity::class.java)) }

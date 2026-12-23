@@ -8,7 +8,7 @@
     <string name="wallpapers">Fondos</string>
     <string name="wallpapers_hint">OK aplica el fondo · OK largo sobre un fondo propio para renombrar o borrar</string>
     <string name="wallpaper_upload_btn">Subir fondo</string>
-    <string name="wallpaper_upload_desc">Desde iPhone o Android por QR, o desde USB / archivos del TV</string>
+    <string name="wallpaper_upload_desc">Desde tu teléfono por QR, o desde USB / archivos del TV</string>
     <string name="wallpaper_reset_btn">Restablecer por defecto</string>
     <string name="wallpaper_reset_desc">Borra tus fondos propios y vuelve a los degradados integrados</string>
     <string name="wallpaper_reset_confirm_msg">Se borrarán todos los fondos propios guardados en el TV y volverás a los degradados integrados en modo Automático.</string>
@@ -21,7 +21,7 @@
     <string name="wallpaper_delete_confirm_msg">Se eliminará «%1$s» del almacenamiento del TV.</string>
     <string name="wallpaper_deleted">Eliminado: %1$s</string>
     <string name="upload_title">Subir fondo desde tu celular</string>
-    <string name="upload_steps">1. Conecta tu iPhone o Android al mismo Wi-Fi que este TV.\n2. Escanea el QR con la cámara (o abre la dirección en tu navegador e ingresa el PIN).\n3. Sube fotos o videos cortos (máx. 30 s, 1080p). El servidor se apaga al cerrar esta pantalla.</string>
+    <string name="upload_steps">1. Conecta tu teléfono al mismo Wi-Fi que este TV.\n2. Escanea el QR con la cámara (o abre la dirección en tu navegador e ingresa el PIN).\n3. Sube fotos o videos cortos (máx. 30 s, 1080p). El servidor se apaga al cerrar esta pantalla.</string>
     <string name="upload_waiting">Esperando conexión en red local…</string>
     <string name="upload_qr_desc">Código QR para subir fondos desde el celular</string>
     <string name="upload_new_pin">Generar nuevo PIN</string>
@@ -104,21 +104,21 @@
     <string name="onboarding_s2_edit_btn">Configurar apps del inicio ahora</string>
     <string name="onboarding_s3_title">Controles esenciales del D-pad</string>
     <string name="onboarding_s3_body">• ▲ desde la primera fila: oculta el menú para disfrutar tu fondo, reloj grande y música.\n• ◀ sobre la primera app: muestra el botón Editar.\n• Mantener OK sobre una app: mover, cambiar de sección o quitar.\n• Botón Fondos (abajo): degradados, fotos y videos propios.</string>
-    <string name="onboarding_s4_title">Fondos propios y control desde iPhone o Android</string>
-    <string name="onboarding_s4_body">Sube tus fotos y videos cortos directamente desde el navegador de tu iPhone o Android escaneando un código QR — sin instalar nada ni usar computador.\n\n¿Se borraron los datos del launcher? Activa el control desde iPhone y restaura tus fondos desde su pestaña Fondos.</string>
+    <string name="onboarding_s4_title">Fondos propios y control desde tu teléfono</string>
+    <string name="onboarding_s4_body">Sube tus fotos y videos cortos directamente desde el navegador de tu teléfono escaneando un código QR — sin instalar nada ni usar computador.\n\n¿Se borraron los datos del launcher? Vincula de nuevo tu teléfono y restaura tus fondos desde su pestaña Fondos.</string>
     <string name="onboarding_s4_upload_btn">Subir mi primer fondo ahora (QR)</string>
     <string name="onboarding_s5_title">Establecer como inicio predeterminado</string>
     <string name="onboarding_s5_body">Para que el botón Home del control abra siempre David Launcher TV, configúralo como aplicación de inicio predeterminada.\n\nSi tu TV (como algunos TCL) oculta la opción, te mostraremos la guía paso a paso y la alternativa por ADB.</string>
     <string name="onboarding_s5_body_done">¡Listo! David Launcher TV ya está configurado como tu pantalla de inicio predeterminada.</string>
     <string name="onboarding_s5_default_btn">Configurar inicio predeterminado</string>
-    <string name="web_remote_title">Control desde iPhone / navegador</string>
-    <string name="web_remote_desc">Escanea el QR con la cámara de tu iPhone (Safari) o Android. Toca Compartir → Agregar a pantalla de inicio para tener un control tipo app gratis, sin App Store.</string>
+    <string name="web_remote_title">Vincular teléfono</string>
+    <string name="web_remote_desc">Escanea el QR con la cámara de tu teléfono. Para tenerlo como app, gratis: en iPhone toca Compartir → Agregar a pantalla de inicio; en Android, menú ⋮ → Agregar a pantalla principal.</string>
     <string name="web_remote_toggle">Servidor de Control Web (LAN)</string>
     <string name="web_remote_bridge_ok">Control completo activo ✓ (flechas, volumen, teclado, apps y fondos)</string>
     <string name="web_remote_bridge_unpaired">Modo básico: Inicio, volumen, reproducir, apps y fondos. Para flechas, Atrás y teclado activa ADB local o Accesibilidad abajo.</string>
-    <string name="web_remote_off_hint">Apagado por defecto. Actívalo solo si quieres usar iPhone o navegador como control.</string>
+    <string name="web_remote_off_hint">Apagado por defecto. Actívalo solo si quieres usar tu teléfono o un navegador como control.</string>
     <string name="web_remote_revoke">Revocar dispositivos vinculados (%1$d)</string>
-    <string name="web_remote_allow_open">Permitir Inicio y abrir apps desde el iPhone</string>
+    <string name="web_remote_allow_open">Permitir Inicio y abrir apps desde el teléfono</string>
     <string name="web_remote_adb">Control completo por ADB local</string>
     <string name="web_remote_adb_on">ADB local: activo ✓</string>
     <string name="web_remote_adb_connecting">ADB local: conectando…</string>
@@ -128,8 +128,8 @@
     <string name="web_remote_adb_disable">Desactivar ADB local</string>
     <string name="web_remote_a11y">Control por accesibilidad</string>
     <string name="web_remote_a11y_on">Accesibilidad: activa ✓</string>
-    <string name="a11y_service_label">David Launcher · Control desde iPhone</string>
-    <string name="a11y_service_desc">Permite que el control web (iPhone o navegador) envíe Atrás, Inicio, flechas, OK y texto a la app en pantalla. No lee ni guarda lo que muestras; solo actúa cuando pulsas un botón en el control.</string>
+    <string name="a11y_service_label">David Launcher · Control desde el teléfono</string>
+    <string name="a11y_service_desc">Permite que el control web (teléfono o navegador) envíe Atrás, Inicio, flechas, OK y texto a la app en pantalla. No lee ni guarda lo que muestras; solo actúa cuando pulsas un botón en el control.</string>
     <string name="web_remote_revoked">Se revocaron todos los dispositivos web vinculados.</string>
-    <string name="web_remote_qr_desc">Código QR para abrir el control remoto web en iPhone o navegador</string>
+    <string name="web_remote_qr_desc">Código QR para abrir el control remoto web en el teléfono o navegador</string>
 </resources>

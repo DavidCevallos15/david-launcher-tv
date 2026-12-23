@@ -302,7 +302,7 @@ class RemoteBridgeService : Service() {
         val channelId = "web_remote"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(NotificationManager::class.java)
-            val ch = NotificationChannel(channelId, "Control Web (iPhone / navegador)", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(channelId, "Control Web (teléfono / navegador)", NotificationManager.IMPORTANCE_LOW)
             nm.createNotificationChannel(ch)
             val notif = Notification.Builder(this, channelId)
                 .setContentTitle("David Launcher TV · Control Web activo")
