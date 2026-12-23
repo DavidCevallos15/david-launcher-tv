@@ -46,11 +46,13 @@
         </intent>
     </queries>
 
+    <!-- manageSpaceActivity: "Borrar datos" en Ajustes abre el gestor de fondos en vez de eliminarlo todo -->
     <application
         android:allowBackup="false"
         android:banner="@drawable/banner"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity=".WallpaperActivity"
         android:supportsRtl="false"
         android:theme="@style/Theme.DavidLauncher">
 

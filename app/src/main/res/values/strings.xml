@@ -105,7 +105,7 @@
     <string name="onboarding_s3_title">Controles esenciales del D-pad</string>
     <string name="onboarding_s3_body">• ▲ desde la primera fila: oculta el menú para disfrutar tu fondo, reloj grande y música.\n• ◀ sobre la primera app: muestra el botón Editar.\n• Mantener OK sobre una app: mover, cambiar de sección o quitar.\n• Botón Fondos (abajo): degradados, fotos y videos propios.</string>
     <string name="onboarding_s4_title">Fondos propios y control desde iPhone o Android</string>
-    <string name="onboarding_s4_body">Sube tus fotos y videos cortos directamente desde el navegador de tu iPhone o Android escaneando un código QR — sin instalar nada ni usar computador.\n\nTambién puedes activar el Control Web para iPhone desde Personalizar.</string>
+    <string name="onboarding_s4_body">Sube tus fotos y videos cortos directamente desde el navegador de tu iPhone o Android escaneando un código QR — sin instalar nada ni usar computador.\n\n¿Se borraron los datos del launcher? Activa el control desde iPhone y restaura tus fondos desde su pestaña Fondos.</string>
     <string name="onboarding_s4_upload_btn">Subir mi primer fondo ahora (QR)</string>
     <string name="onboarding_s5_title">Establecer como inicio predeterminado</string>
     <string name="onboarding_s5_body">Para que el botón Home del control abra siempre David Launcher TV, configúralo como aplicación de inicio predeterminada.\n\nSi tu TV (como algunos TCL) oculta la opción, te mostraremos la guía paso a paso y la alternativa por ADB.</string>

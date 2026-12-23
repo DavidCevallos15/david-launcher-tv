@@ -50,6 +50,17 @@ class WebRemoteTokenStore(context: Context) {
     @Synchronized
     fun deviceCount(): Int = loadArray().length()
 
+    /** Desvincula solo el dispositivo dueño de [token]. */
+    @Synchronized
+    fun revoke(token: String) {
+        val hash = sha256(token)
+        val arr = loadArray()
+        for (i in arr.length() - 1 downTo 0) {
+            if (arr.optJSONObject(i)?.optString("hash") == hash) arr.remove(i)
+        }
+        prefs.webRemoteTokensJson = arr.toString()
+    }
+
     @Synchronized
     fun revokeAll() {
         prefs.webRemoteTokensJson = null

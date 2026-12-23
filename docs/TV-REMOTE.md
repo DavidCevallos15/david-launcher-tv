@@ -11,6 +11,10 @@ Requiere un celular con **Android 8.0+**. [Descargar el APK](https://github.com/
 > - **Control por accesibilidad**: sin opciones de desarrollador. Atrás e Inicio funcionan en todo el TV; las flechas solo en menús Android normales (no dentro de YouTube). Además escribe ñ y tildes exactas.
 >
 > Puedes tener las dos: las teclas van por ADB y el texto con tildes por accesibilidad. Se revocan en *Opciones de desarrollador → Revocar autorizaciones de depuración USB* y en *Ajustes → Accesibilidad*.
+>
+> **Copia de tus fondos:** al conectarse, el control guarda en el teléfono una copia de los fondos del TV. Si se borran los datos del launcher, activa de nuevo el control en el TV, escribe el PIN y toca **Fondos → Restaurar en el TV**. La copia vive en el navegador del teléfono y va ligada a la dirección IP del TV: se pierde si borras los datos de Safari o el icono, y no aparece si el TV cambia de IP. Los ajustes, el dock y las secciones no se copian.
+>
+> **Otro televisor:** el icono de cadena rota desvincula el teléfono. Después escanea el QR del otro TV (que también debe tener David Launcher TV y el control activado) o escribe su dirección. Cada TV tiene su propio icono en la pantalla de inicio, así que puedes tener varios vinculados a la vez.
 
 
 Control remoto para el celular (Android) en `remote/`. Habla el protocolo oficial **Android TV Remote v2** (el de la app Google TV), y requiere un Android TV / Google TV con Android TV Remote Service compatible. Su funcionamiento depende del firmware; no necesita ADB ni root para el control.

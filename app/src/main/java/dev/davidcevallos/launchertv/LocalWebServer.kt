@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
@@ -43,6 +44,8 @@ class LocalWebServer(
         val statusText: String,
         val contentType: String,
         val body: ByteArray,
+        /** Si no es null se envía en streaming en lugar de [body] (un video no cabe en la RAM del TV). */
+        val file: File? = null,
     )
 
     private val running = AtomicBoolean(false)
@@ -193,6 +196,8 @@ class LocalWebServer(
         return when {
             method == "GET" && path == "/api/status" -> handleStatus()
             method == "GET" && path == "/api/wallpapers" -> handleListWallpapers()
+            method == "GET" && path.startsWith("/api/wallpapers/") && path.endsWith("/file") ->
+                handleWallpaperFile(decodeSegment(path.removePrefix("/api/wallpapers/").removeSuffix("/file")))
             method == "POST" && path == "/api/upload" -> handleUpload(headers, input)
             method == "POST" && path == "/api/wallpapers/reset" -> handleResetWallpapers()
             method == "POST" && path.startsWith("/api/wallpapers/") && path.endsWith("/select") -> {
@@ -247,6 +252,12 @@ class LocalWebServer(
             )
         }
         return jsonOk(JSONObject().put("selectedId", selected).put("items", arr))
+    }
+
+    /** Archivo original, para que el teléfono guarde una copia que sobreviva a "Borrar datos" en el TV. */
+    private fun handleWallpaperFile(id: String): HttpResponse {
+        val file = store.files().firstOrNull { it.id == id }?.file ?: return jsonError(404, "Fondo no encontrado.")
+        return HttpResponse(200, "OK", "application/octet-stream", ByteArray(0), file)
     }
 
     private fun handleUpload(headers: Map<String, String>, input: BufferedInputStream): HttpResponse {
@@ -380,13 +391,13 @@ class LocalWebServer(
         val header = buildString {
             append("HTTP/1.1 ${res.status} ${res.statusText}\r\n")
             append("Content-Type: ${res.contentType}\r\n")
-            append("Content-Length: ${res.body.size}\r\n")
+            append("Content-Length: ${res.file?.length() ?: res.body.size}\r\n")
             append("Cache-Control: no-store\r\n")
             append("X-Content-Type-Options: nosniff\r\n")
             append("Connection: close\r\n\r\n")
         }
         output.write(header.toByteArray(Charsets.US_ASCII))
-        output.write(res.body)
+        if (res.file != null) res.file.inputStream().use { it.copyTo(output) } else output.write(res.body)
         output.flush()
     }
 
