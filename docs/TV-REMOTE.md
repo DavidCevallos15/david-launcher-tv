@@ -4,13 +4,17 @@
 
 Requiere un celular con **Android 8.0+**. [Descargar el APK](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/tv-remote.apk) e instalarlo en el celular, no en el televisor.
 
-> **¿Usas iPhone / iPad?** No hace falta instalar nada de la App Store ni pagar nada: en el TV entra a **Personalizar → Control desde iPhone / navegador (PWA)**, actívalo, escanea el QR con la cámara de tu iPhone y en Safari toca **Compartir → Agregar a pantalla de inicio**. Tendrás clickpad con repetición continua, teclado (con dictado de iOS), lanzador de todas tus apps y gestor/subida de fondos.
+> **¿Usas iPhone / iPad, o prefieres no instalar nada en Android?** No hace falta instalar nada de la App Store ni pagar nada: en el TV entra a **Personalizar → Vincular teléfono**, actívalo, escanea el QR con la cámara de tu teléfono y guárdalo como app: en iPhone (Safari), **Compartir → Agregar a pantalla de inicio**; en Android (Chrome), **⋮ → Agregar a pantalla principal**. Tendrás clickpad con repetición continua, teclado (con el dictado de tu teléfono), lanzador de todas tus apps y gestor/subida de fondos.
 >
 > Sin más ajustes funciona en **modo básico** (Inicio, volumen, reproducir, apps y fondos). Para flechas, OK, Atrás y teclado dentro de cualquier app, en esa misma pantalla del TV activa:
 > - **Control completo por ADB local** (recomendado): requiere *Opciones de desarrollador → Depuración por red*. El TV pregunta una vez “¿Permitir depuración?”: marca *Permitir siempre*. Todas las teclas llegan a cualquier app (YouTube, Netflix…) y también abre apps aunque haya otra delante.
 > - **Control por accesibilidad**: sin opciones de desarrollador. Atrás e Inicio funcionan en todo el TV; las flechas solo en menús Android normales (no dentro de YouTube). Además escribe ñ y tildes exactas.
 >
 > Puedes tener las dos: las teclas van por ADB y el texto con tildes por accesibilidad. Se revocan en *Opciones de desarrollador → Revocar autorizaciones de depuración USB* y en *Ajustes → Accesibilidad*.
+>
+> **Copia de tus fondos:** al conectarse, el control guarda en el teléfono una copia de los fondos del TV. Si se borran los datos del launcher, activa de nuevo el control en el TV, escribe el PIN y toca **Fondos → Restaurar en el TV**. La copia vive en el navegador del teléfono y va ligada a la dirección IP del TV: se pierde si borras los datos del navegador (en iPhone, también al quitar el icono), y no aparece si el TV cambia de IP. Los ajustes, el dock y las secciones no se copian.
+>
+> **Otro televisor:** el icono de cadena rota desvincula el teléfono. Después escanea el QR del otro TV (que también debe tener David Launcher TV y el control activado) o escribe su dirección. Cada TV tiene su propio icono en la pantalla de inicio, así que puedes tener varios vinculados a la vez.
 
 
 Control remoto para el celular (Android) en `remote/`. Habla el protocolo oficial **Android TV Remote v2** (el de la app Google TV), y requiere un Android TV / Google TV con Android TV Remote Service compatible. Su funcionamiento depende del firmware; no necesita ADB ni root para el control.

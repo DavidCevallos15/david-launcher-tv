@@ -44,7 +44,7 @@ No necesita root ni desbloquear el bootloader. La posibilidad de usarlo como ini
 | --- | --- | --- |
 | David Launcher TV | Televisor o TV box Android | [david-launcher-tv.apk](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/david-launcher-tv.apk) |
 | TV Remote — opcional | Celular Android 8.0+ | [tv-remote.apk](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/tv-remote.apk) |
-| Control Web (PWA) — \$0 | **iPhone / iPad** o cualquier navegador | Activa *Personalizar → Control desde iPhone* en el TV y escanea el QR |
+| Control Web (PWA) — \$0 | **iPhone, Android** o cualquier navegador | Activa *Personalizar → Vincular teléfono* en el TV y escanea el QR |
 
 Esta primera descarga es una **vista previa con APK de depuración**, procedente de una compilación que superó las pruebas automáticas. Consulta las notas de la versión antes de actualizar una instalación existente. No es una publicación en Google Play.
 

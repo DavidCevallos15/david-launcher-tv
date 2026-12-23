@@ -130,6 +130,9 @@ class OnboardingActivity : BaseActivity() {
                 addRow(getString(R.string.onboarding_s4_upload_btn), "OK") {
                     startActivity(Intent(this, UploadWallpaperActivity::class.java))
                 }
+                addRow(getString(R.string.web_remote_title), "OK") {
+                    startActivity(Intent(this, WebRemoteActivity::class.java))
+                }
                 val next = addRow(getString(R.string.onboarding_next), "▶", accent = true) {
                     stepIndex = 4
                     renderStep()

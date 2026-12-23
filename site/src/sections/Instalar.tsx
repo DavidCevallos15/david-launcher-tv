@@ -67,7 +67,7 @@ export function Instalar() {
             />
             <a className={`${btn} mt-6 bg-accent text-white`} href={links.celPage}>Descargar TV Remote (Android)</a>
             <p className="mt-5 text-[15px] leading-relaxed text-muted">
-              <b className="text-fg">¿Usas iPhone o iPad?</b> No necesitas App Store: en el TV abre <b className="text-fg">Personalizar → Control desde iPhone / navegador (PWA)</b>, actívalo y escanea el QR con la cámara; ábrelo en Safari y elige <b className="text-fg">Compartir → Agregar a pantalla de inicio</b>. Te vinculas una vez con el PIN del TV y desde ahí se reconecta solo.
+              <b className="text-fg">¿Usas iPhone o iPad?</b> No necesitas App Store: en el TV abre <b className="text-fg">Personalizar → Vincular teléfono</b>, actívalo y escanea el QR con la cámara; ábrelo en Safari y elige <b className="text-fg">Compartir → Agregar a pantalla de inicio</b>. Te vinculas una vez con el PIN del TV y desde ahí se reconecta solo.
             </p>
           </section>
         </Reveal>

@@ -90,7 +90,7 @@ class RemoteBridgeService : Service() {
             preferredPort = WEB_REMOTE_PORT,
             tokenValidator = { token -> tokenStore.isValid(token) },
             extraGetHandler = { path, _ -> handleExtraGet(path) },
-            extraPostHandler = { path, body, _ -> handleExtraPost(path, body) },
+            extraPostHandler = { path, body, token -> handleExtraPost(path, body, token) },
             wsUpgradeHandler = { path, headers, query, socket, input, output ->
                 handleWebSocket(path, headers, query, socket, input, output)
             },
@@ -113,7 +113,7 @@ class RemoteBridgeService : Service() {
         else -> null
     }
 
-    private fun handleExtraPost(path: String, body: String): LocalWebServer.HttpResponse? = when (path) {
+    private fun handleExtraPost(path: String, body: String, token: String): LocalWebServer.HttpResponse? = when (path) {
         "/api/pair" -> {
             val device = runCatching { JSONObject(body).optString("device", "iPhone") }.getOrDefault("iPhone")
             val issued = tokenStore.issueToken(device)
@@ -123,6 +123,10 @@ class RemoteBridgeService : Service() {
                     .put("token", issued)
                     .put("bridgeConnected", bridgeReady || adb.isReady),
             )
+        }
+        "/api/unpair" -> {
+            tokenStore.revoke(token)
+            LocalWebServer.jsonOk(JSONObject().put("ok", true))
         }
         // Respaldo HTTP de los comandos WS: si Safari aún no reabrió el socket, el botón igual funciona.
         "/api/cmd" -> {
@@ -298,7 +302,7 @@ class RemoteBridgeService : Service() {
         val channelId = "web_remote"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(NotificationManager::class.java)
-            val ch = NotificationChannel(channelId, "Control Web (iPhone / navegador)", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(channelId, "Control Web (teléfono / navegador)", NotificationManager.IMPORTANCE_LOW)
             nm.createNotificationChannel(ch)
             val notif = Notification.Builder(this, channelId)
                 .setContentTitle("David Launcher TV · Control Web activo")
