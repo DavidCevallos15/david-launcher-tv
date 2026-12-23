@@ -55,7 +55,7 @@ function HeroCopy({ progress, reduce }: { progress: MotionValue<number>; reduce:
           className="inline-flex min-h-11 items-center gap-2.5 rounded-[var(--radius-pill)] border border-line/80 bg-card/60 py-1.5 pl-1.5 pr-3.5 text-[14px] backdrop-blur-md motion-micro transition-colors hover:border-accent-2/60"
         >
           <span className="rounded-[var(--radius-pill)] bg-accent px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wider">v{VERSION}</span>
-          Control desde iPhone, fondos al instante
+          Recupera tus fondos desde el teléfono
           <ArrowRight className="size-3.5 opacity-70" />
         </motion.a>
         <motion.p {...item(1)} className="mt-7 text-[15px] font-medium uppercase tracking-[0.18em] text-accent-2">

@@ -4,7 +4,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { SectionHead } from "@/components/SectionHead";
 import { cn } from "@/lib/cn";
 import { FEATURES, type Feature } from "@/lib/content";
-import { asset, links } from "@/lib/links";
+import { VERSION, asset, links } from "@/lib/links";
 
 const byId = (id: string): Feature => {
   const f = FEATURES.find((x) => x.id === id);
@@ -103,10 +103,15 @@ function AirMouse() {
 export function Novedades() {
   return (
     <section className="mx-auto max-w-[1180px] px-[var(--spacing-section-x)] py-[var(--spacing-section-y)]">
-      <SectionHead id="novedades" eyebrow="Versión 0.7.0" title="Qué hay de nuevo." dim="En el TV y en el celular." />
+      <SectionHead id="novedades" eyebrow={`Versión ${VERSION}`} title="Qué hay de nuevo." dim="En el TV y en el celular." />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-        {/* iPhone: la novedad principal */}
+        {/* Lo nuevo de esta versión */}
+        <Tile delay={0} className="md:col-span-2 lg:col-span-3">
+          <Copy f={byId("nuevo")} size="lg" className="md:[&_ul]:grid md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-10" />
+        </Tile>
+
+        {/* Control desde iPhone */}
         <Tile delay={0} className="md:col-span-2 lg:row-span-2">
           <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-accent/25 blur-3xl" />
           <div className="relative flex h-full flex-col sm:block">
@@ -162,7 +167,7 @@ export function Novedades() {
             </div>
             <div className="flex flex-wrap gap-3">
               <a href={links.releaseNotes} className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-fg px-4 py-2.5 text-[15px] font-semibold text-bg motion-micro transition-transform hover:scale-[1.03]">
-                Notas de la v0.7.0 <ArrowUpRight className="size-4" />
+                Notas de la v{VERSION} <ArrowUpRight className="size-4" />
               </a>
               <a href={links.repo} className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-line px-4 py-2.5 text-[15px] font-semibold motion-micro transition-colors hover:border-fg/40">
                 Código fuente <ArrowUpRight className="size-4" />

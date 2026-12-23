@@ -1,6 +1,6 @@
 import { RefreshCw, Download } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
-import { links } from "@/lib/links";
+import { VERSION, links } from "@/lib/links";
 
 export function Actualizar() {
   const cards = [
@@ -9,7 +9,7 @@ export function Actualizar() {
       title: "¿Ya tienes el launcher?",
       body: (
         <>
-          En el TV ve a <b className="text-fg">Personalizar → Buscar actualizaciones</b> e instala la v0.7.0 encima. Tus ajustes, el dock y tus fondos se conservan.
+          En el TV ve a <b className="text-fg">Personalizar → Buscar actualizaciones</b> e instala la v{VERSION} encima. Tus ajustes, el dock y tus fondos se conservan.
         </>
       ),
     },

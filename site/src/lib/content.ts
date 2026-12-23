@@ -6,8 +6,22 @@ export type Feature = {
   points: string[];
 };
 
-/** Changelog de v0.7.0, tal cual las notas del release. */
+/** Lo nuevo de la versión publicada (id "nuevo") y lo que ya hacía el launcher. */
 export const FEATURES: Feature[] = [
+  {
+    id: "nuevo",
+    title: "Tus fondos vuelven desde el teléfono",
+    chip: "Nuevo en la 0.8.0",
+    sub: "Si se borran los datos del launcher, vincula de nuevo el teléfono y restáuralos con un toque.",
+    points: [
+      "El control web guarda en tu teléfono una copia de los fondos del TV, para restaurarla en ese mismo TV.",
+      "Botón para desvincular el teléfono y usar el control en otro televisor de tu Wi-Fi.",
+      "Sube varias fotos y videos a la vez desde el control web.",
+      "Si el TV olvidó tu teléfono, el control te pide el PIN en lugar de quedarse reconectando.",
+      "En el TV, el control web ahora está en Personalizar → Vincular teléfono, para iPhone y Android.",
+      "El panel de apps ya no se sale de la pantalla.",
+    ],
+  },
   {
     id: "iphone",
     title: "Control desde iPhone y iPad",
