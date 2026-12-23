@@ -477,7 +477,8 @@ class MainActivity : BaseActivity() {
             return
         }
         val peek = if (dock.childCount > 1) dpi(46f) else 0
-        val viewport = first.height + dock.paddingTop + dock.paddingBottom + peek
+        // paddingTop dos veces: paddingBottom lo reescribimos abajo y leerlo hacía crecer el panel en cada buildDock().
+        val viewport = first.height + dock.paddingTop * 2 + peek
         dockScroll.layoutParams = dockScroll.layoutParams.apply { height = viewport }
         // Relleno inferior para que la última fila (más baja) pueda subir hasta arriba del panel y no deje ver la anterior cortada.
         val last = dock.getChildAt(dock.childCount - 1)
