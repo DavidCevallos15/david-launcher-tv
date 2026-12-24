@@ -11,8 +11,8 @@ android {
         applicationId = "dev.davidcevallos.launchertv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 10
-        versionName = "0.8.0"
+        versionCode = 11
+        versionName = "0.9.0-beta.1"
     }
 
     // Firma de release estable (la misma en cada versión, para que las actualizaciones se instalen encima).

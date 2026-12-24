@@ -11,8 +11,8 @@ android {
         applicationId = "dev.davidcevallos.tvremote"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0-beta.1"
     }
 
     // Firma de release estable (la misma en cada versión, para que las actualizaciones se instalen encima).
