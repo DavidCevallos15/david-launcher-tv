@@ -2,6 +2,7 @@ import { Composition } from "remotion";
 import { Hero, HERO_DURATION, HERO_FPS } from "./Hero";
 import { Scrub, SCRUB_FRAMES } from "./Scrub";
 import { MockPhone, MockTv, MockWallpaper } from "./Mockups";
+import { Tutorial, FPS as TUTORIAL_FPS, TOTAL_FRAMES as TUTORIAL_FRAMES } from "./tutorial/Tutorial";
 
 export const Root: React.FC = () => (
   <>
@@ -17,5 +18,7 @@ export const Root: React.FC = () => (
     {[0, 1, 2, 3].map((i) => (
       <Composition key={i} id={`MockWallpaper${i}`} component={MockWallpaper} durationInFrames={1} fps={30} width={800} height={450} defaultProps={{ index: i }} />
     ))}
+    {/* Tutorial simulado de instalación y recorrido (YouTube) */}
+    <Composition id="Tutorial" component={Tutorial} durationInFrames={TUTORIAL_FRAMES} fps={TUTORIAL_FPS} width={1920} height={1080} />
   </>
 );
