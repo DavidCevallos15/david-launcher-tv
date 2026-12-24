@@ -9,6 +9,13 @@
     <string name="pair_msg">Escribe el código de 6 caracteres que aparece en la pantalla del TV.</string>
     <string name="pair_ok">Emparejar</string>
     <string name="pair_bad">Ese código no coincide. Revisa la pantalla del TV.</string>
+    <string name="install_tv">Instalar David Launcher en el TV</string>
+    <string name="install_pick">¿En qué TV?</string>
+    <string name="install_other">Otro (escribir la IP)</string>
+    <string name="install_steps">Solo la primera vez, en el TV:\n\n1. Ajustes → Preferencias del dispositivo (o Sistema) → Información → pulsa OK 7 veces sobre «Compilación».\n2. Vuelve atrás, entra en Opciones de desarrollador y activa «Depuración por red» o «Depuración USB».\n\nDespués toca Instalar y acepta el aviso en el TV. Quedará como pantalla de inicio; puedes volver a la anterior en los ajustes del TV. Al terminar, puedes apagar la depuración.</string>
+    <string name="install_go">Instalar</string>
+    <string name="install_done">Listo. David Launcher ya está abierto en el TV.</string>
+    <string name="install_failed">\n\nSi tu TV no tiene esa opción, instala la app Downloader en el TV y escribe davidcevallos.me/tv</string>
     <string name="cancel">Cancelar</string>
     <string name="connecting">Conectando…</string>
     <string name="connected">Conectado</string>

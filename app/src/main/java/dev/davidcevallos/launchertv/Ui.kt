@@ -41,6 +41,21 @@ abstract class BaseActivity : Activity() {
         cfg.densityDpi = (cfg.densityDpi * appliedZoom / 100f).roundToInt()
         super.attachBaseContext(newBase.createConfigurationContext(cfg))
     }
+
+    override fun onResume() {
+        super.onResume()
+        inFront = true
+    }
+
+    override fun onPause() {
+        inFront = false
+        super.onPause()
+    }
+
+    companion object {
+        /** Hay una pantalla del launcher delante: el control del celular puede enviarle teclas sin permisos. */
+        @Volatile var inFront = false; private set
+    }
 }
 
 /** Muestra el fondo actual (fotograma cacheado si es video) detrás de pantallas como Personalizar o Apps abiertas. */

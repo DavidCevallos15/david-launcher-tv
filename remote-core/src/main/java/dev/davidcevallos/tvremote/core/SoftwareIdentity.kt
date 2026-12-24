@@ -54,24 +54,6 @@ class SoftwareIdentity(private val key: PrivateKey, val certificate: X509Certifi
         return "-----BEGIN CERTIFICATE-----\n$wrapped\n-----END CERTIFICATE-----\n"
     }
 
-    private fun encodeBase64(input: ByteArray): String {
-        val table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-        val sb = StringBuilder((input.size + 2) / 3 * 4)
-        var i = 0
-        while (i < input.size) {
-            val b0 = input[i++].toInt() and 0xFF
-            val hasB1 = i < input.size
-            val b1 = if (hasB1) input[i++].toInt() and 0xFF else 0
-            val hasB2 = i < input.size
-            val b2 = if (hasB2) input[i++].toInt() and 0xFF else 0
-            sb.append(table[b0 ushr 2])
-            sb.append(table[((b0 and 0x03) shl 4) or (b1 ushr 4)])
-            sb.append(if (hasB1) table[((b1 and 0x0F) shl 2) or (b2 ushr 6)] else '=')
-            sb.append(if (hasB2) table[b2 and 0x3F] else '=')
-        }
-        return sb.toString()
-    }
-
     companion object {
         private const val ALIAS = "atvremote"
 
@@ -90,6 +72,25 @@ class SoftwareIdentity(private val key: PrivateKey, val certificate: X509Certifi
             return SoftwareIdentity(key, cert)
         }
     }
+}
+
+/** Base64 sin saltos de línea: java.util.Base64 no existe antes de Android 8. */
+internal fun encodeBase64(input: ByteArray): String {
+    val table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    val sb = StringBuilder((input.size + 2) / 3 * 4)
+    var i = 0
+    while (i < input.size) {
+        val b0 = input[i++].toInt() and 0xFF
+        val hasB1 = i < input.size
+        val b1 = if (hasB1) input[i++].toInt() and 0xFF else 0
+        val hasB2 = i < input.size
+        val b2 = if (hasB2) input[i++].toInt() and 0xFF else 0
+        sb.append(table[b0 ushr 2])
+        sb.append(table[((b0 and 0x03) shl 4) or (b1 ushr 4)])
+        sb.append(if (hasB1) table[((b1 and 0x0F) shl 2) or (b2 ushr 6)] else '=')
+        sb.append(if (hasB2) table[b2 and 0x3F] else '=')
+    }
+    return sb.toString()
 }
 
 /** Certificado X.509 v3 autofirmado (SHA256withRSA) codificado a mano en DER: sin BouncyCastle. */

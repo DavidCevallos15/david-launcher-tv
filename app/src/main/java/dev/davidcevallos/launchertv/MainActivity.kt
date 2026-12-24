@@ -419,6 +419,7 @@ class MainActivity : BaseActivity() {
             t.root.tag = "sys:$key"
             addTile(system, t.root, dpi(28f))
         }
+        sys("phone", R.string.web_remote_title, R.drawable.ic_phone) { startActivity(Intent(this, WebRemoteActivity::class.java)) }
         sys("apps", R.string.all_apps, R.drawable.ic_grid) { startActivity(Intent(this, AllAppsActivity::class.java)) }
         sys("walls", R.string.wallpapers, R.drawable.ic_wallpaper) { startActivity(Intent(this, WallpaperActivity::class.java)) }
         sys("settings", R.string.settings, R.drawable.ic_settings) {

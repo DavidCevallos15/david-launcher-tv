@@ -10,7 +10,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
@@ -65,12 +64,12 @@ class LocalWebServer(
     fun start(): Int {
         if (!running.compareAndSet(false, true)) return port
         lastActivityAt = System.currentTimeMillis()
-        val bindIp = LanNetwork.findLocalIpv4()
-        val bindAddr = bindIp?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
+        // Sin atarse a una IP: si el router le cambia la dirección al TV, el control sigue funcionando.
+        // acceptLoop rechaza todo lo que no venga de la red local.
         val ss = try {
-            if (bindAddr != null) ServerSocket(preferredPort, 16, bindAddr) else ServerSocket(preferredPort, 16)
+            ServerSocket(preferredPort, 16)
         } catch (_: Exception) {
-            if (bindAddr != null) ServerSocket(0, 16, bindAddr) else ServerSocket(0, 16)
+            ServerSocket(0, 16)
         }
         serverSocket = ss
         port = ss.localPort
