@@ -56,7 +56,15 @@ class WebRemoteActivity : BaseActivity() {
     // También al volver del ajuste de permiso del sistema.
     override fun onResume() {
         super.onResume()
+        resumed = true
         render()
+    }
+
+    override fun onPause() {
+        resumed = false
+        // Si el aviso no llegó a salir (p. ej. fuiste a activar la depuración), se pide otra vez al volver.
+        if (RemoteBridgeService.instance?.adb?.cancelApproval() == true) askedApproval = false
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -83,7 +91,7 @@ class WebRemoteActivity : BaseActivity() {
             main.postDelayed({ if (!isFinishing && !isDestroyed) render() }, 300L)
             return
         }
-        if (!askedApproval) { // una vez por visita: si dices que no, el aviso no vuelve a salir solo
+        if (resumed && !askedApproval) { // una vez por visita: si dices que no, el aviso no vuelve a salir solo
             askedApproval = true
             svc.adb.requestApproval()
         }
@@ -149,6 +157,7 @@ class WebRemoteActivity : BaseActivity() {
         runCatching { startActivity(intent) }.onFailure { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
     }
 
+    private var resumed = false
     private var askedApproval = false
     private var shownState = false to false
 

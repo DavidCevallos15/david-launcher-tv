@@ -34,6 +34,9 @@ class RemoteAccessibilityService : AccessibilityService() {
         // Al actualizar o reiniciar, el sistema puede conectar el servicio nuevo antes de soltar el viejo.
         if (instance === this) instance = null
         RemoteBridgeService.instance?.onControlModeChanged()
+        // Con el celular ya conectado nadie más lo reactivaría. Si se apagó el control, ensureEnabled no hace nada.
+        val app = applicationContext
+        main.postDelayed({ ensureEnabled(app) }, 1_000L)
         return super.onUnbind(intent)
     }
 

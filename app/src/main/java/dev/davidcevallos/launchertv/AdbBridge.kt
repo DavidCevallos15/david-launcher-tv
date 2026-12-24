@@ -46,6 +46,9 @@ class AdbBridge(private val context: Context, private val onChange: () -> Unit) 
         wake.release()
     }
 
+    /** Al salir de la pantalla que lo pidió: el aviso ya no puede salir encima de otra app. true si seguía pendiente. */
+    fun cancelApproval(): Boolean = mayPrompt.also { mayPrompt = false }
+
     fun stop() {
         running.set(false)
         link?.close()
@@ -100,6 +103,7 @@ class AdbBridge(private val context: Context, private val onChange: () -> Unit) 
                 }
                 val l = opened ?: throw lastErr ?: IOException("sin adbd")
                 link = l
+                mayPrompt = false // ya autorizado: el permiso para avisar no queda guardado para otra conexión
                 // Una sola vez: con estos permisos el launcher mantiene activo su control por accesibilidad y abre apps
                 // aunque haya otra delante, sin pedir nada más. Si el fabricante los bloquea, las teclas igual van por ADB.
                 if (!RemoteAccessibilityService.canSelfEnable(context)) {
