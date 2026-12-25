@@ -6,8 +6,21 @@ export type Feature = {
   points: string[];
 };
 
-/** Changelog de v0.7.0, tal cual las notas del release. */
+/** Lo nuevo de la versión publicada (id "nuevo") y lo que ya hacía el launcher. */
 export const FEATURES: Feature[] = [
+  {
+    id: "nuevo",
+    title: "Conecta tu celular desde el inicio",
+    chip: "Nuevo en la 0.9",
+    sub: "Pulsa Conectar celular en el TV, escanea el QR y listo. Funciona con iPhone y Android.",
+    points: [
+      "Conectar celular está en la fila Sistema del inicio: enciende el control y muestra el QR y el PIN.",
+      "El TV te pide los permisos que falten una sola vez, y solo desde esa pantalla.",
+      "Si una actualización apaga la accesibilidad del control, el launcher la vuelve a encender (con la depuración por red autorizada).",
+      "Desde un celular Android, TV Remote instala David Launcher en el TV por tu Wi-Fi.",
+      "La fila Sistema del inicio ya no sale cortada.",
+    ],
+  },
   {
     id: "iphone",
     title: "Control desde iPhone y iPad",
@@ -20,17 +33,18 @@ export const FEATURES: Feature[] = [
       "Pestaña Apps: abre cualquier app del TV desde el celular, con buscador.",
       "Pestaña Fondos: sube fotos y videos, y elige, borra o pon en automático tus fondos.",
       "Se vincula una vez con el PIN del TV y se reconecta solo cuando vuelves a la app.",
+      "Se desvincula con un botón, para usarlo en otro televisor de tu Wi-Fi.",
     ],
   },
   {
     id: "adb",
     title: "Control completo",
     chip: "Opcional",
-    sub: "Se activa en el TV.",
+    sub: "Se activa una vez, al abrir Conectar celular en el TV.",
     points: [
-      "ADB local: flechas, OK, Atrás, Menú y teclado funcionan dentro de cualquier app, incluido YouTube, casi al instante.",
-      "Con ADB local también puedes abrir apps aunque haya otra en pantalla.",
-      "Accesibilidad: Atrás e Inicio en todo el TV, y escribir con ñ y tildes exactas.",
+      "Con la depuración por red: flechas, OK, Atrás, Menú y teclado funcionan dentro de cualquier app, incluido YouTube, casi al instante.",
+      "Con ella también puedes abrir apps aunque haya otra en pantalla.",
+      "Sin depuración, por accesibilidad: Atrás e Inicio en todo el TV, y escribir con ñ y tildes exactas.",
       "El control te muestra en qué modo estás y qué teclas tienes disponibles.",
     ],
   },
@@ -42,6 +56,7 @@ export const FEATURES: Feature[] = [
       "El fondo que eliges, desde el celular o desde la pantalla Fondos, se aplica al instante.",
       "Sube fondos escaneando un QR, o desde un USB o tus archivos.",
       "Puedes renombrarlos, borrarlos o volver a los de fábrica.",
+      "El control web guarda una copia en tu teléfono: si se borran los datos del launcher, la restauras con un toque.",
     ],
   },
   {
@@ -58,8 +73,8 @@ export const FEATURES: Feature[] = [
   {
     id: "remote",
     title: "TV Remote para Android",
-    chip: "0.4.0",
+    chip: "0.5.0",
     sub: "La app del control para celulares Android.",
-    points: ["Modo Air Mouse (beta): mueve el cursor moviendo el celular.", "Accesos directos configurables.", "Envío de fondos al TV desde el celular."],
+    points: ["Instala David Launcher en el TV por tu Wi-Fi.", "Modo Air Mouse (beta): mueve el cursor moviendo el celular.", "Accesos directos configurables.", "Envío de fondos al TV desde el celular."],
   },
 ];
