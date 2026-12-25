@@ -1,4 +1,4 @@
-export const VERSION = "0.8.0";
+export const VERSION = "0.9.1";
 
 const REPO = "https://github.com/DavidCevallos15/david-launcher-tv";
 
