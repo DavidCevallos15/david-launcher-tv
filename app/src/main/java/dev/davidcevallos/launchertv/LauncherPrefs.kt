@@ -183,11 +183,6 @@ class LauncherPrefs(context: Context) {
         get() = sp.getBoolean(KEY_WEB_REMOTE, false)
         set(value) = put(KEY_WEB_REMOTE, value)
 
-    /** Control completo por ADB local (opt-in): el servicio se reconecta solo al arrancar. */
-    var adbControlEnabled: Boolean
-        get() = sp.getBoolean(KEY_ADB_CONTROL, false)
-        set(value) = put(KEY_ADB_CONTROL, value)
-
     /** Dispositivos web (iPhone/navegador) autorizados (JSON array de tokens SHA-256 + etiquetas). */
     var webRemoteTokensJson: String?
         get() = sp.getString(KEY_WEB_REMOTE_TOKENS, null)
@@ -246,7 +241,6 @@ class LauncherPrefs(context: Context) {
         const val KEY_ONBOARDING_DONE = "onboarding_done"
         const val KEY_UPDATE_CHECK_AT = "update_check_at"
         const val KEY_WEB_REMOTE = "web_remote_enabled"
-        const val KEY_ADB_CONTROL = "adb_control_enabled"
         const val KEY_WEB_REMOTE_TOKENS = "web_remote_tokens"
         const val KEY_BRIDGE_CERT = "bridge_tv_cert_sha256"
     }

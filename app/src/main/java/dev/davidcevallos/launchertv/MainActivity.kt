@@ -108,6 +108,10 @@ class MainActivity : BaseActivity() {
         tiles = TileFactory(this)
         apps = AppRepository(this)
 
+        // El clima y el reproductor aparecen más tarde y cambian el sitio que le queda al panel.
+        headerView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) dock.post { fitPanelHeight() }
+        }
         header = HeaderController(this, headerView)
         showcase = HeaderController(this, showcaseView, scale = 1.8f, details = false, fetchWeather = false)
         header.onWeather = { showcase.setWeather(it) }
@@ -419,6 +423,7 @@ class MainActivity : BaseActivity() {
             t.root.tag = "sys:$key"
             addTile(system, t.root, dpi(28f))
         }
+        sys("phone", R.string.web_remote_title, R.drawable.ic_phone) { startActivity(Intent(this, WebRemoteActivity::class.java)) }
         sys("apps", R.string.all_apps, R.drawable.ic_grid) { startActivity(Intent(this, AllAppsActivity::class.java)) }
         sys("walls", R.string.wallpapers, R.drawable.ic_wallpaper) { startActivity(Intent(this, WallpaperActivity::class.java)) }
         sys("settings", R.string.settings, R.drawable.ic_settings) {
@@ -469,19 +474,26 @@ class MainActivity : BaseActivity() {
         dock.addView(block, LinearLayout.LayoutParams(-1, -2))
     }
 
-    /** El panel muestra una fila entera y asoma la siguiente (para que se note que hay más abajo). */
+    /** El panel muestra todas las filas si caben bajo la cabecera; si no, una entera y el título de la siguiente. */
     private fun fitPanelHeight() {
         val first = dock.getChildAt(0) ?: return
         if (first.height == 0) {
             main.postDelayed({ fitPanelHeight() }, 50L)
             return
         }
-        val peek = if (dock.childCount > 1) dpi(46f) else 0
-        val viewport = first.height + dock.paddingTop + dock.paddingBottom + peek
-        dockScroll.layoutParams = dockScroll.layoutParams.apply { height = viewport }
-        // Relleno inferior para que la última fila (más baja) pueda subir hasta arriba del panel y no deje ver la anterior cortada.
         val last = dock.getChildAt(dock.childCount - 1)
-        dock.setPadding(dock.paddingLeft, dock.paddingTop, dock.paddingRight, (viewport - last.height).coerceAtLeast(dpi(12f)))
+        val lp = dockScroll.layoutParams as FrameLayout.LayoutParams
+        val all = (0 until dock.childCount).sumOf { dock.getChildAt(it).height } + dpi(12f)
+        val fits = all <= (dockScroll.parent as View).height - headerView.height - lp.bottomMargin
+        val nextTitle = (dock.getChildAt(1) as? LinearLayout)?.getChildAt(0)?.bottom ?: 0
+        val viewport = if (fits) all else first.height + nextTitle
+        dockScroll.layoutParams = lp.apply { height = viewport }
+        // Relleno inferior para que la última fila (más baja) pueda subir hasta arriba del panel y no deje ver la anterior cortada.
+        dock.setPadding(0, 0, 0, if (fits) dpi(12f) else (viewport - last.height).coerceAtLeast(dpi(12f)))
+        // Con todo a la vista, sobre el panel está el clima: la ayuda de mover va en el sitio de Sistema (oculta al mover).
+        moveHint.layoutParams = (moveHint.layoutParams as FrameLayout.LayoutParams).apply {
+            bottomMargin = if (fits) dpi(60f) else viewport + dpi(32f)
+        }
     }
 
     private fun addTile(row: LinearLayout, view: View, gap: Int) {
@@ -533,6 +545,9 @@ class MainActivity : BaseActivity() {
         edit.visibility = View.VISIBLE
         edit.animate().alpha(1f).setDuration(200L).start()
         edit.requestFocus()
+        // El foco desplaza la fila justo hasta la tarjeta y le corta el borde izquierdo: se lleva al inicio, con su margen.
+        val scroll = edit.parent.parent as HorizontalScrollView
+        scroll.post { scroll.smoothScrollTo(0, 0) }
         return true
     }
 
@@ -553,6 +568,7 @@ class MainActivity : BaseActivity() {
         tileByPkg[pkg]?.setMoving(true)
         moveHint.text = getString(R.string.move_hint, view.contentDescription)
         moveHint.visibility = View.VISIBLE
+        dock.getChildAt(dock.childCount - 1).alpha = 0f
         main.removeCallbacks(autoHide)
     }
 
@@ -561,6 +577,7 @@ class MainActivity : BaseActivity() {
         (v.tag as? String)?.let { tileByPkg[it]?.setMoving(false) }
         moveView = null
         moveHint.visibility = View.GONE
+        dock.getChildAt(dock.childCount - 1).alpha = 1f
         persistOrder()
         scheduleAutoHide()
     }

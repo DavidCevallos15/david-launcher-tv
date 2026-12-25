@@ -115,7 +115,7 @@ class TileFactory(private val context: Context) {
             isFocusableInTouchMode = true
             contentDescription = label
             addView(disc, LinearLayout.LayoutParams(d, d))
-            addView(caption, LinearLayout.LayoutParams(d + dp(44f), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) })
+            addView(caption, LinearLayout.LayoutParams(d + dp(56f), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) })
             setOnClickListener { onClick() }
         }
         root.setOnFocusChangeListener { _, focused ->

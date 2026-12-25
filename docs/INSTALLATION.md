@@ -29,6 +29,18 @@ La descarga inicial es una **versión de prueba con firma de depuración**. Las 
 
 ## 3. Instala sin computador conectado al TV
 
+### Desde un celular Android (recomendado)
+
+1. Instala [TV Remote](https://github.com/DavidCevallos15/david-launcher-tv/releases/latest/download/tv-remote.apk) en el celular y conéctalo al mismo Wi-Fi que el TV.
+2. En el TV, una sola vez: **Ajustes → Preferencias del dispositivo (o Sistema) → Información**, pulsa OK 7 veces sobre **Compilación**; después, en **Opciones de desarrollador**, activa **Depuración por red** o **Depuración USB**.
+3. En la app toca **Instalar David Launcher en el TV**, elige tu TV y acepta el aviso que aparece en pantalla.
+
+La app descarga la última versión, la instala, intenta dejarla como pantalla de inicio y concede los permisos del control. Necesita Android 7 o posterior en el TV y el puerto 5555: si tu TV solo ofrece *Depuración inalámbrica* con código de emparejamiento, usa otra de las opciones.
+
+### Desde un iPhone, o si tu TV no tiene depuración por red
+
+Un navegador no puede instalar apps en el TV. Instala **Downloader** en el TV (desde Google Play) y escribe `davidcevallos.me/tv`.
+
 ### Mediante una memoria USB
 
 1. Descarga `david-launcher-tv.apk` en un computador y cópialo a una memoria USB que el TV pueda leer.

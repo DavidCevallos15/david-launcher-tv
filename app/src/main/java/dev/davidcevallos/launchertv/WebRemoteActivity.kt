@@ -3,6 +3,7 @@ package dev.davidcevallos.launchertv
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.os.Handler
@@ -15,9 +16,9 @@ import android.widget.Toast
 import java.util.concurrent.Executors
 
 /**
- * Pantalla de configuración del Control Web / PWA para iPhone (Safari) y cualquier navegador.
- * Desactivado por defecto (opt-in): muestra QR + PIN, permite emparejar el puente loopback para
- * control completo dentro de cualquier app y revocar todos los dispositivos vinculados.
+ * "Conectar celular": abrirla ya enciende el control y muestra QR + PIN, sin pasos previos.
+ * También pide aquí (y solo aquí) el permiso para que funcionen todos los botones en cualquier app,
+ * y permite revocar los dispositivos vinculados o apagar el control.
  */
 class WebRemoteActivity : BaseActivity() {
 
@@ -47,12 +48,23 @@ class WebRemoteActivity : BaseActivity() {
         stylePanel(findViewById(R.id.qrCard))
         stylePanel(findViewById(R.id.infoCard))
         showWallpaperBackdrop(findViewById(R.id.backdrop), io, main)
+
+        prefs.webRemoteEnabled = true
+        RemoteBridgeService.startIfEnabled(this)
     }
 
     // También al volver del ajuste de permiso del sistema.
     override fun onResume() {
         super.onResume()
+        resumed = true
         render()
+    }
+
+    override fun onPause() {
+        resumed = false
+        // Si el aviso no llegó a salir (p. ej. fuiste a activar la depuración), se pide otra vez al volver.
+        if (RemoteBridgeService.instance?.adb?.cancelApproval() == true) askedApproval = false
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -73,144 +85,103 @@ class WebRemoteActivity : BaseActivity() {
 
     private fun render() {
         actionsBox.removeAllViews()
-        val enabled = prefs.webRemoteEnabled
         val svc = RemoteBridgeService.instance
-
-        val toggleRow = SettingRow(this, getString(R.string.web_remote_toggle), arrows = true).compact()
-        toggleRow.value.text = if (enabled) "Activado" else "Desactivado"
-        toggleRow.value.setTextColor(if (enabled) Theme.accent(this) else 0x99FFFFFF.toInt())
-        toggleRow.onStep = {
-            val next = !prefs.webRemoteEnabled
-            prefs.webRemoteEnabled = next
-            if (next) RemoteBridgeService.startIfEnabled(this) else RemoteBridgeService.stop(this)
-            main.postDelayed({ if (!isFinishing && !isDestroyed) render() }, 350L)
+        if (svc == null || svc.currentPin().isEmpty()) { // el servicio arranca justo después de esta pantalla
+            bridgeStatus.setText(R.string.web_remote_starting)
+            main.postDelayed({ if (!isFinishing && !isDestroyed) render() }, 300L)
+            return
         }
-        actionsBox.addView(toggleRow.view)
+        if (resumed && !askedApproval) { // una vez por visita: si dices que no, el aviso no vuelve a salir solo
+            askedApproval = true
+            svc.adb.requestApproval()
+        }
 
-        if (enabled && svc != null) {
-            val connected = svc.isBridgeConnected() || svc.adb.isReady
-            bridgeStatus.text = if (connected) {
-                getString(R.string.web_remote_bridge_ok)
-            } else {
-                getString(R.string.web_remote_bridge_unpaired)
-            }
-            bridgeStatus.setTextColor(if (connected) 0xFF34D399.toInt() else 0xFFFBBF24.toInt())
-
-            if (!RemoteBridgeService.canOpenFromBackground(this)) {
-                val allowRow = SettingRow(this, getString(R.string.web_remote_allow_open), arrows = false).compact()
-                allowRow.value.text = "OK"
-                allowRow.value.setTextColor(Theme.accent(this))
-                allowRow.onStep = {
-                    runCatching {
-                        startActivity(
-                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
-                        )
-                    }.onFailure { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
+        val a11y = RemoteAccessibilityService.instance != null
+        val full = allButtonsWork(svc)
+        if (!full) {
+            addRow(R.string.web_remote_allow_all, "OK", Theme.accent(this)) { svc.adb.requestApproval() }
+            if (!a11y) {
+                addRow(R.string.web_remote_a11y, "OK", Theme.accent(this)) {
+                    // Encendida pero sin arrancar: hay que apagarla y volverla a encender a mano.
+                    if (RemoteAccessibilityService.isEnabled(this)) {
+                        Toast.makeText(this, R.string.web_remote_a11y_stuck, Toast.LENGTH_LONG).show()
+                    }
+                    open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
-                actionsBox.addView(allowRow.view)
             }
-
-            addAdbRow(svc)
-
-            val a11yOn = RemoteAccessibilityService.isEnabled(this)
-            val a11yRow = SettingRow(
-                this,
-                getString(if (a11yOn) R.string.web_remote_a11y_on else R.string.web_remote_a11y),
-                arrows = false,
-            ).compact()
-            a11yRow.value.text = if (a11yOn) "Ajustes" else "Activar"
-            a11yRow.value.setTextColor(if (a11yOn) 0xB3FFFFFF.toInt() else Theme.accent(this))
-            a11yRow.onStep = {
-                runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                    .onFailure { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
+            if (!RemoteBridgeService.canOpenFromBackground(this)) {
+                addRow(R.string.web_remote_allow_open, "OK", Theme.accent(this)) {
+                    open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }
             }
-            actionsBox.addView(a11yRow.view)
-
-            val pinRow = SettingRow(this, getString(R.string.upload_new_pin), arrows = false).compact()
-            pinRow.value.text = "OK"
-            pinRow.value.setTextColor(0xB3FFFFFF.toInt())
-            pinRow.onStep = {
-                svc.regeneratePin()
-                refreshQr(svc)
-            }
-            actionsBox.addView(pinRow.view)
-
-            val revokeRow = SettingRow(
-                this,
-                getString(R.string.web_remote_revoke, tokenStore.deviceCount()),
-                arrows = false,
-            ).compact()
-            revokeRow.value.text = "OK"
-            revokeRow.value.setTextColor(0xFFF87171.toInt())
-            revokeRow.onStep = {
-                tokenStore.revokeAll()
-                Toast.makeText(this, R.string.web_remote_revoked, Toast.LENGTH_SHORT).show()
-                render()
-            }
-            actionsBox.addView(revokeRow.view)
-            refreshQr(svc)
-        } else {
-            bridgeStatus.text = if (enabled) "Iniciando servidor local…" else getString(R.string.web_remote_off_hint)
-            bridgeStatus.setTextColor(0x99FFFFFF.toInt())
-            qrView.setImageDrawable(null)
-            pinView.text = if (enabled) "…" else "APAGADO"
-            urlView.text = ""
-            if (enabled) main.postDelayed({ if (!isFinishing && !isDestroyed) render() }, 400L)
         }
-
-        val closeRow = SettingRow(this, getString(R.string.default_launcher_back), arrows = false).compact()
-        closeRow.value.text = "OK"
-        closeRow.value.setTextColor(0xB3FFFFFF.toInt())
-        closeRow.onStep = { finish() }
-        actionsBox.addView(closeRow.view)
-
-        toggleRow.view.requestFocus()
-    }
-
-    private fun addAdbRow(svc: RemoteBridgeService) {
-        val on = prefs.adbControlEnabled
-        val row = SettingRow(
-            this,
-            getString(if (on) R.string.web_remote_adb_disable else R.string.web_remote_adb),
-            arrows = false,
-        ).compact()
-        row.value.text = if (on) "Apagar" else "Activar"
-        row.value.setTextColor(if (on) 0xB3FFFFFF.toInt() else Theme.accent(this))
-        row.onStep = {
-            prefs.adbControlEnabled = !on
-            if (!on) {
-                svc.adb.start()
-                Toast.makeText(this, R.string.web_remote_adb_waiting, Toast.LENGTH_LONG).show()
-            } else {
-                svc.adb.stop()
-            }
+        addRow(R.string.upload_new_pin, "OK", MUTED) {
+            svc.regeneratePin()
+            refreshQr(svc)
+        }
+        addRow(getString(R.string.web_remote_revoke, tokenStore.deviceCount()), "OK", 0xFFF87171.toInt()) {
+            tokenStore.revokeAll()
+            Toast.makeText(this, R.string.web_remote_revoked, Toast.LENGTH_SHORT).show()
             render()
         }
+        addRow(R.string.web_remote_turn_off, "OK", MUTED) {
+            prefs.webRemoteEnabled = false
+            RemoteBridgeService.stop(this)
+            finish()
+        }
+        addRow(R.string.default_launcher_back, "OK", MUTED) { finish() }
+
+        refreshQr(svc)
+        shownState = full to a11y
+        main.removeCallbacks(stateWatcher)
+        main.post(stateWatcher)
+        // Con todo activo el foco va a "Volver": un OK de más no debe cambiar el PIN ni apagar nada.
+        actionsBox.getChildAt(if (full) actionsBox.childCount - 1 else 0).requestFocus()
+    }
+
+    /** Desde Android 13 la accesibilidad envía flechas de verdad, así que basta sin ADB. */
+    private fun allButtonsWork(svc: RemoteBridgeService): Boolean = svc.adb.isReady || svc.isBridgeConnected() ||
+        (RemoteAccessibilityService.instance != null && Build.VERSION.SDK_INT >= 33)
+
+    private fun addRow(label: Int, hint: String, color: Int, onClick: () -> Unit) = addRow(getString(label), hint, color, onClick)
+
+    private fun addRow(label: String, hint: String, color: Int, onClick: () -> Unit) {
+        val row = SettingRow(this, label, arrows = false).compact()
+        row.value.text = hint
+        row.value.setTextColor(color)
+        row.onStep = { onClick() }
         actionsBox.addView(row.view)
-        if (on) watchAdb(svc)
     }
 
-    /** Refresca solo el texto de estado (re-renderizar movería el foco del control remoto). */
-    private fun watchAdb(svc: RemoteBridgeService) {
-        main.removeCallbacks(adbWatcher)
-        adbSvc = svc
-        main.post(adbWatcher)
+    private fun open(intent: Intent) {
+        runCatching { startActivity(intent) }.onFailure { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
     }
 
-    private var adbSvc: RemoteBridgeService? = null
-    private val adbWatcher = object : Runnable {
+    private var resumed = false
+    private var askedApproval = false
+    private var shownState = false to false
+
+    /** Refresca el texto cada segundo; las filas solo cuando cambia lo que falta (rehacerlas mueve el foco). */
+    private val stateWatcher = object : Runnable {
         override fun run() {
-            val svc = adbSvc ?: return
-            if (isFinishing || isDestroyed || !prefs.adbControlEnabled) return
-            val a = svc.adb
-            bridgeStatus.text = when (a.status) {
-                AdbBridge.Status.READY -> getString(R.string.web_remote_adb_on)
-                AdbBridge.Status.WAITING_APPROVAL -> getString(R.string.web_remote_adb_waiting)
-                AdbBridge.Status.NO_ADB -> getString(R.string.web_remote_adb_no_adb)
-                AdbBridge.Status.ERROR -> getString(R.string.web_remote_adb_error, a.detail)
+            val svc = RemoteBridgeService.instance ?: return
+            if (isFinishing || isDestroyed) return
+            val full = allButtonsWork(svc)
+            val a11y = RemoteAccessibilityService.instance != null
+            if (shownState != (full to a11y)) {
+                render()
+                return
+            }
+            bridgeStatus.text = when {
+                full -> getString(R.string.web_remote_bridge_ok)
+                svc.adb.status == AdbBridge.Status.WAITING_APPROVAL -> getString(R.string.web_remote_adb_waiting)
+                a11y -> getString(R.string.web_remote_a11y_on)
+                svc.adb.status == AdbBridge.Status.NO_ADB -> getString(R.string.web_remote_adb_no_adb)
+                svc.adb.status == AdbBridge.Status.ERROR -> getString(R.string.web_remote_adb_error, svc.adb.detail)
+                svc.adb.status == AdbBridge.Status.NEEDS_APPROVAL -> getString(R.string.web_remote_bridge_unpaired)
                 else -> getString(R.string.web_remote_adb_connecting)
             }
-            bridgeStatus.setTextColor(if (a.isReady) 0xFF34D399.toInt() else 0xFFFBBF24.toInt())
+            bridgeStatus.setTextColor(if (full || a11y) 0xFF34D399.toInt() else 0xFFFBBF24.toInt())
             main.postDelayed(this, 1000L)
         }
     }
@@ -234,5 +205,9 @@ class WebRemoteActivity : BaseActivity() {
     /** El valor a ancho fijo (250dp) partía las etiquetas largas en 3 líneas en esta tarjeta estrecha. */
     private fun SettingRow.compact() = apply {
         value.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dpi(16f) }
+    }
+
+    private companion object {
+        const val MUTED = 0xB3FFFFFF.toInt()
     }
 }

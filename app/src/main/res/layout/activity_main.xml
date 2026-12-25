@@ -58,9 +58,7 @@
             android:layout_height="wrap_content"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:paddingTop="12dp"
-            android:paddingBottom="12dp" />
+            android:orientation="vertical" />
     </ScrollView>
 
     <!-- Ayuda del modo "mover" -->

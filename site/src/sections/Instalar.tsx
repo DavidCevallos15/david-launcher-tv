@@ -45,6 +45,9 @@ export function Instalar() {
                 <>Pulsa <b>Abrir</b>. Para que aparezca siempre al encender: pulsa <Kbd>Home</Kbd> en el control y elige <b>David Launcher TV</b> → <b>Siempre</b>.</>,
               ]}
             />
+            <p className="mt-5 text-[15px] leading-relaxed text-muted">
+              <b className="text-fg">¿Tienes un celular Android?</b> También puedes instalarlo desde ahí: abre <b className="text-fg">TV Remote</b>, toca <b className="text-fg">Instalar David Launcher en el TV</b> y sigue los pasos. El TV necesita la depuración por red activada.
+            </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a className={`${btn} bg-accent text-white`} href={links.tvPage}>Descargar para el TV</a>
               <a className={`${btn} border border-line`} href={links.tvApk}>Enlace directo (.apk)</a>
@@ -67,7 +70,7 @@ export function Instalar() {
             />
             <a className={`${btn} mt-6 bg-accent text-white`} href={links.celPage}>Descargar TV Remote (Android)</a>
             <p className="mt-5 text-[15px] leading-relaxed text-muted">
-              <b className="text-fg">¿Usas iPhone o iPad?</b> No necesitas App Store: en el TV abre <b className="text-fg">Personalizar → Vincular teléfono</b>, actívalo y escanea el QR con la cámara; ábrelo en Safari y elige <b className="text-fg">Compartir → Agregar a pantalla de inicio</b>. Te vinculas una vez con el PIN del TV y desde ahí se reconecta solo.
+              <b className="text-fg">¿Usas iPhone o iPad?</b> No necesitas App Store: en el inicio del TV pulsa <b className="text-fg">Conectar celular</b> y escanea el QR con la cámara; ábrelo en Safari y elige <b className="text-fg">Compartir → Agregar a pantalla de inicio</b>. Te vinculas una vez con el PIN del TV y desde ahí se reconecta solo.
             </p>
           </section>
         </Reveal>
