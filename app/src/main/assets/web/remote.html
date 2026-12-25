@@ -376,7 +376,7 @@
   <!-- VINCULAR -->
   <section id="pairPane" class="pair hidden">
     <h2>Vincula tu teléfono con el TV</h2>
-    <p>Escribe el PIN de 6 dígitos que aparece en el TV, en Personalizar → Vincular teléfono. Solo se hace una vez.</p>
+    <p>Escribe el PIN de 6 dígitos que aparece en el TV, en Conectar celular (inicio → Sistema). Solo se hace una vez.</p>
     <input id="pinField" class="pinInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="PIN de 6 dígitos">
     <button id="pairBtn" class="btn block" type="button" style="height:52px">Vincular</button>
     <div id="pairErr" class="err" role="alert"></div>
@@ -403,7 +403,7 @@
           <svg class="i ico"><use href="#i-bolt"/></svg>
           <div class="txt">
             <strong>Modo básico</strong>
-            <span id="bannerText">Inicio, volumen, reproducir, apps y fondos. Para flechas y Atrás activa en el TV: Personalizar → Vincular teléfono → ADB local o Accesibilidad.</span>
+            <span id="bannerText">Falta aceptar un permiso en el TV para usar las flechas y Atrás dentro de otras apps. En el TV abre Conectar celular → Activar todos los botones. Es una sola vez.</span>
           </div>
           <button id="bannerClose" class="iconBtn" type="button" aria-label="Ocultar aviso" style="width:34px;height:34px;box-shadow:none;background:none;border:0"><svg class="i"><use href="#i-plus" style="transform:rotate(45deg);transform-origin:center"/></svg></button>
         </div>
@@ -411,7 +411,7 @@
         <div id="offlineBanner" class="banner hidden" role="status">
           <div class="txt">
             <strong>El TV no responde</strong>
-            <span>Revisa que esté encendido y en esta misma Wi-Fi. Si borraste los datos del launcher, en el TV entra a Personalizar → Vincular teléfono y actívalo: aquí te pediremos el PIN.</span>
+            <span>Revisa que esté encendido y en esta misma Wi-Fi. Si borraste los datos del launcher, en el TV abre Conectar celular: aquí te pediremos el PIN.</span>
           </div>
         </div>
 
@@ -488,8 +488,9 @@
 const STORAGE_KEY = 'dl_tv_token';
 const THEME_KEY = 'dl_tv_theme';
 const K = { UP: 19, DOWN: 20, LEFT: 21, RIGHT: 22, CENTER: 23 };
-// El TV rechaza el puente de control desde sí mismo: sin él solo funcionan Inicio, multimedia y volumen.
-const LOCAL_KEYS = new Set([3, 85, 87, 88, 24, 25, 164]);
+// Funcionan sin ningún permiso en el TV: Inicio, multimedia, volumen y Ajustes.
+const LOCAL_KEYS = new Set([3, 85, 87, 88, 24, 25, 164, 176]);
+const TV_INPUT = 178; // no hay forma de enviarla por accesibilidad
 const $ = id => document.getElementById(id);
 const icon = name => `<svg class="i"><use href="#i-${name}"/></svg>`;
 
@@ -497,10 +498,8 @@ let token = localStorage.getItem(STORAGE_KEY) || '';
 let ws = null, wsTimer = null, pingTimer = null, wsFails = 0;
 let appsCache = [];
 let state = { bridge: false, mode: 'basic', volume: '', canOpen: true };
-// Teclas que el modo accesibilidad sí puede enviar (Atrás, Inicio, flechas, OK).
-const A11Y_KEYS = new Set([3, 4, 19, 20, 21, 22, 23, 66]);
-const canSend = code => state.mode === 'adb' || LOCAL_KEYS.has(code) || (state.mode === 'a11y' && A11Y_KEYS.has(code));
-const OPEN_HINT = 'Con otra app abierta, el TV necesita permiso: Personalizar → Vincular teléfono → Permitir Inicio y abrir apps';
+const canSend = code => state.mode === 'adb' || LOCAL_KEYS.has(code) || (state.mode === 'a11y' && code !== TV_INPUT);
+const OPEN_HINT = 'Con otra app abierta, el TV necesita permiso: Conectar celular → Permitir Inicio y abrir apps';
 
 /* ---------- Tema ---------- */
 const THEMES = ['auto', 'light', 'dark'];
@@ -626,13 +625,13 @@ function renderState() {
   const live = ws && ws.readyState === 1;
   if (!live) setStatus('Reconectando…', '');
   else setStatus(
-    state.mode === 'adb' ? 'Conectado' : state.mode === 'a11y' ? 'Conectado · accesibilidad' : 'Conectado · control básico',
+    state.mode === 'basic' ? 'Conectado · control básico' : 'Conectado',
     state.mode === 'basic' ? 'warn' : 'ok');
   $('offlineBanner').classList.toggle('hidden', live || wsFails < 3);
   $('volLbl').textContent = state.volume ? state.volume.replace('Vol ', '') : 'VOL';
   $('bridgeBanner').classList.toggle('hidden', state.mode !== 'basic' || localStorage.getItem('dl_tv_basic_ok') === '1');
   $('pad').classList.toggle('basic', state.mode === 'basic');
-  $('padHint').textContent = state.mode === 'basic' ? 'Activa ADB local o Accesibilidad en el TV para usar flechas' : 'Desliza o mantén en un borde · Toca el centro para OK';
+  $('padHint').textContent = state.mode === 'basic' ? 'Para usar las flechas en otras apps: Conectar celular en el TV' : 'Desliza o mantén en un borde · Toca el centro para OK';
 }
 
 function connectWs() {
@@ -681,7 +680,9 @@ function sendKey(code, dir = 3) {
   if (code === 3 && state.mode === 'basic' && !state.canOpen) toast(OPEN_HINT, 4500);
   if (!canSend(code) && Date.now() - hintAt > 4000) {
     hintAt = Date.now();
-    toast('Para esta tecla activa en el TV: Vincular teléfono → ADB local o Accesibilidad', 3600);
+    toast(code === TV_INPUT && state.mode === 'a11y'
+      ? 'Para cambiar de entrada, el TV necesita la depuración por red'
+      : 'Para usarla en otras apps, en el TV: Conectar celular → Activar todos los botones', 3600);
   }
   sendCmd({ type: 'key', code, dir });
 }
@@ -712,7 +713,7 @@ function sendText() {
   if (!v) return;
   sendCmd({ type: 'text', value: v, submit: true });
   $('kbInput').value = '';
-  if (state.mode === 'basic') toast('Para escribir activa ADB local o Accesibilidad en el TV', 3200);
+  if (state.mode === 'basic') toast('Para escribir, en el TV: Conectar celular → Activar todos los botones', 3200);
 }
 $('sendBtn').addEventListener('click', sendText);
 $('kbInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });

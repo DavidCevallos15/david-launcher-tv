@@ -122,14 +122,14 @@ object AppUpdater {
         return runCatching { activity.startActivity(intent); true }.getOrDefault(false)
     }
 
-    /** Compara dos versiones semver (ignora prefijo 'v' y sufijos '-preview'). */
+    /** Compara dos versiones semver (ignora el prefijo 'v'); con los mismos números, la final supera a la de prueba ('-beta.1'). */
     internal fun isNewerVersion(remote: String, local: String): Boolean {
         val r = parseSemver(remote)
         val l = parseSemver(local)
         for (i in 0..2) {
             if (r[i] != l[i]) return r[i] > l[i]
         }
-        return false
+        return '-' in local && '-' !in remote
     }
 
     private fun parseSemver(raw: String): IntArray {

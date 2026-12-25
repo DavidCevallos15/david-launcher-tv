@@ -117,6 +117,59 @@ class MainActivity : Activity() {
         val go = { ip.text.toString().trim().takeIf { it.isNotEmpty() }?.let { selectTv(it, it) } }
         findViewById<Button>(R.id.connectIp).setOnClickListener { go() }
         ip.setOnEditorActionListener { _, _, _ -> go(); true }
+        findViewById<Button>(R.id.installOnTv).setOnClickListener { pickTvToInstall(ip.text.toString().trim()) }
+    }
+
+    private fun pickTvToInstall(typedIp: String) {
+        val tvs = (0 until found.childCount).map { found.getChildAt(it) as Button }
+        if (typedIp.isNotEmpty() || tvs.isEmpty()) return askInstall(typedIp)
+        val names = tvs.map { it.text } + getString(R.string.install_other)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.install_pick)
+            .setItems(names.toTypedArray()) { _, i -> askInstall(tvs.getOrNull(i)?.tag as? String ?: "") }
+            .show()
+    }
+
+    private fun askInstall(ip: String) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.manual_ip)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(ip)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.install_tv)
+            .setMessage(R.string.install_steps)
+            .setView(input)
+            .setPositiveButton(R.string.install_go, null)
+            .setNegativeButton(R.string.cancel, null)
+            .setCancelable(false)
+            .create()
+        dialog.setOnShowListener {
+            val go = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            val close = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            go.setOnClickListener {
+                val host = input.text.toString().trim()
+                go.isEnabled = false
+                close.isEnabled = false
+                input.visibility = View.GONE
+                hideKeyboard()
+                io.execute {
+                    val result = runCatching {
+                        TvInstaller.install(applicationContext, host, identity) { step -> main.post { dialog.setMessage(step) } }
+                    }
+                    main.post {
+                        close.isEnabled = true
+                        close.setText(android.R.string.ok)
+                        result.onSuccess { dialog.setMessage(getString(R.string.install_done)) }.onFailure {
+                            dialog.setMessage((it.message ?: it.javaClass.simpleName) + getString(R.string.install_failed))
+                            input.visibility = View.VISIBLE
+                            go.isEnabled = true
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun showSetup() {

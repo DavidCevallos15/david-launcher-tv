@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Solo para el clima (Open-Meteo) y servidor local de fondos/control web en LAN -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -13,8 +14,10 @@
     <!-- Exime del bloqueo de Android 10+ para abrir Inicio/apps desde el Control Web con otra app al frente -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-
-
+    <!-- Solo lo concede el shell (ADB): mantiene activo RemoteAccessibilityService mientras el control esté encendido -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -143,7 +146,7 @@
                 android:value="Local LAN web remote bridge for companion iPhone/browser control" />
         </service>
 
-        <!-- Opt-in: Atrás, Inicio y flechas desde el iPhone cuando no hay ADB local. -->
+        <!-- Atrás, Inicio, flechas y texto desde el celular cuando no hay ADB local. -->
         <service
             android:name=".RemoteAccessibilityService"
             android:exported="false"

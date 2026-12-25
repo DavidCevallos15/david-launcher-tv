@@ -1,5 +1,6 @@
 package dev.davidcevallos.launchertv
 
+import android.app.Instrumentation
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
+import android.view.KeyEvent
 import dev.davidcevallos.tvremote.core.Keys
 import dev.davidcevallos.tvremote.core.Remote
 import dev.davidcevallos.tvremote.core.RemoteSession
@@ -37,7 +39,12 @@ class RemoteBridgeService : Service() {
     @Volatile private var remoteSession: RemoteSession? = null
     @Volatile private var bridgeReady = false
     @Volatile private var lastVolume = ""
-    val adb: AdbBridge by lazy { AdbBridge(applicationContext) { broadcastState() } }
+    val adb: AdbBridge by lazy {
+        AdbBridge(applicationContext) {
+            if (adb.isReady) RemoteAccessibilityService.ensureEnabled(this) // ADB acaba de conceder el permiso
+            broadcastState()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -52,7 +59,9 @@ class RemoteBridgeService : Service() {
             startWebServer()
             connectLoopbackAsync()
         }
-        if (prefs.adbControlEnabled) adb.start()
+        // Siempre: con el control encendido, todos sus botones deben funcionar.
+        adb.start()
+        RemoteAccessibilityService.ensureEnabled(this)
         return START_STICKY
     }
 
@@ -151,6 +160,7 @@ class RemoteBridgeService : Service() {
 
         val ws = WebSocketConn.accept(headers, socket, input, output) ?: return false
         clients += ws
+        RemoteAccessibilityService.ensureEnabled(this)
         ws.sendText(buildStateJson())
         ws.readLoop(
             onMessage = { raw -> handleWsCommand(raw) },
@@ -171,6 +181,7 @@ class RemoteBridgeService : Service() {
                 when {
                     session != null && bridgeReady -> session.key(code, dir)
                     adb.isReady -> adb.key(code, dir)
+                    BaseActivity.inFront && code in OWN_WINDOW_KEYS && keyToOwnWindow(code, dir) -> Unit
                     // Accesibilidad solo entiende pulsaciones: ignora el "soltar" de un mantener.
                     a11y != null && dir != Remote.END_LONG && a11y.handleKey(code) -> Unit
                     dir != Remote.END_LONG -> handleLocalFallbackKey(code)
@@ -205,6 +216,19 @@ class RemoteBridgeService : Service() {
         }
     }
 
+    /**
+     * Flechas, OK y Atrás dentro del propio launcher, sin ningún permiso. Android 12+ lo rechaza con
+     * SecurityException, igual que si la ventana enfocada es de otra app: entonces sigue accesibilidad.
+     */
+    private fun keyToOwnWindow(code: Int, dir: Int): Boolean {
+        fun send(action: Int) = runCatching { Instrumentation().sendKeySync(KeyEvent(action, code)) }.isSuccess
+        if (dir == Remote.END_LONG) return send(KeyEvent.ACTION_UP)
+        if (!send(KeyEvent.ACTION_DOWN)) return false
+        // Si el "soltar" falla es porque la pulsación ya abrió otra app: la tecla cuenta como atendida.
+        if (dir != Remote.START_LONG) send(KeyEvent.ACTION_UP)
+        return true
+    }
+
     /** Cuando el puente loopback no está emparejado aún, teclas multimedia/Home siguen funcionando localmente. */
     private fun handleLocalFallbackKey(code: Int) {
         when (code) {
@@ -215,6 +239,9 @@ class RemoteBridgeService : Service() {
                         .setPackage(packageName)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
+            }
+            Keys.SETTINGS -> runCatching {
+                startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             Keys.MEDIA_PLAY_PAUSE -> runCatching { MediaHub.playPause() }
             Keys.MEDIA_NEXT -> runCatching { MediaHub.next() }
@@ -318,6 +345,10 @@ class RemoteBridgeService : Service() {
         private const val NOTIF_ID = 42
         const val WEB_REMOTE_PORT = 8766
 
+        private val OWN_WINDOW_KEYS = setOf(
+            Keys.BACK, Keys.DPAD_UP, Keys.DPAD_DOWN, Keys.DPAD_LEFT, Keys.DPAD_RIGHT, Keys.DPAD_CENTER, Keys.ENTER,
+        )
+
         @Volatile var instance: RemoteBridgeService? = null; private set
 
         fun startIfEnabled(context: Context) {
@@ -335,6 +366,7 @@ class RemoteBridgeService : Service() {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context)
 
         fun stop(context: Context) {
+            RemoteAccessibilityService.turnOff(context)
             context.applicationContext.stopService(Intent(context.applicationContext, RemoteBridgeService::class.java))
         }
 
