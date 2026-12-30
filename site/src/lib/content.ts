@@ -6,8 +6,28 @@ export type Feature = {
   points: string[];
 };
 
-/** Lo nuevo de la versión publicada (id "nuevo") y lo que ya hacía el launcher. */
+/** Fondos animados que vienen con la app (LiveWallpaper.ALL); la imagen es su primer fotograma. */
+export const LIVE_WALLPAPERS = [
+  { id: "koi", name: "Estanque koi" },
+  { id: "lluvia", name: "Ventana con lluvia" },
+  { id: "papel", name: "Paisaje de papel", hint: "Cambia con el mes" },
+  { id: "lana", name: "Suéter de lana", hint: "Cambia con tu clima" },
+  { id: "dalia", name: "Dalia que respira", hint: "Se abre y se cierra" },
+  { id: "plastilina", name: "Plastilina", hint: "De noche se duerme" },
+];
+
+/** Lo nuevo de la versión publicada (ids "animados" y "nuevo") y lo que ya hacía el launcher. */
 export const FEATURES: Feature[] = [
+  {
+    id: "animados",
+    title: "Seis fondos animados",
+    chip: "Nuevo en la 0.9.2",
+    sub: "Hechos en código para este launcher. Vienen con la app: elígelos en Fondos.",
+    points: [
+      "El papel sigue las estaciones, la lana sigue tu clima y la plastilina se duerme de noche.",
+      "Mantén pulsado OK sobre papel, lana o plastilina para fijar la versión que prefieras.",
+    ],
+  },
   {
     id: "nuevo",
     title: "Conecta tu celular desde el inicio",
@@ -19,6 +39,7 @@ export const FEATURES: Feature[] = [
       "Si una actualización apaga la accesibilidad del control, el launcher la vuelve a encender (con la depuración por red autorizada).",
       "Desde un celular Android, TV Remote instala David Launcher en el TV por tu Wi-Fi.",
       "La fila Sistema del inicio ya no sale cortada.",
+      "Al apagar el control desde el TV se cierra del todo, y al encenderlo vuelve en la misma dirección.",
     ],
   },
   {

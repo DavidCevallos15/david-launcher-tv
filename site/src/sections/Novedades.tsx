@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHead } from "@/components/SectionHead";
 import { cn } from "@/lib/cn";
-import { FEATURES, type Feature } from "@/lib/content";
+import { FEATURES, LIVE_WALLPAPERS, type Feature } from "@/lib/content";
 import { VERSION, asset, links } from "@/lib/links";
 
 const byId = (id: string): Feature => {
@@ -82,6 +82,21 @@ function WallCycle() {
   );
 }
 
+/** Los fondos animados de la app, con su nombre. */
+function LiveGallery() {
+  return (
+    <ul className="grid grid-cols-2 gap-3 px-6 pb-6 md:grid-cols-3 md:px-7 md:pb-7">
+      {LIVE_WALLPAPERS.map(({ id, name, hint }) => (
+        <li key={id}>
+          <img src={asset(`assets/bento/live-${id}.webp`)} alt="" loading="lazy" width={640} height={360} className="block aspect-video w-full rounded-2xl border border-line object-cover" />
+          <p className="mt-2 text-[15px] font-semibold leading-tight">{name}</p>
+          {hint && <p className="mt-0.5 text-[14px] text-muted">{hint}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Cursor de Air Mouse recorriendo una pantalla. */
 function AirMouse() {
   return (
@@ -107,6 +122,10 @@ export function Novedades() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
         {/* Lo nuevo de esta versión */}
+        <Tile delay={0} className="md:col-span-2 lg:col-span-3">
+          <Copy f={byId("animados")} size="lg" className="md:[&_ul]:grid md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-10" />
+          <LiveGallery />
+        </Tile>
         <Tile delay={0} className="md:col-span-2 lg:col-span-3">
           <Copy f={byId("nuevo")} size="lg" className="md:[&_ul]:grid md:[&_ul]:grid-cols-2 md:[&_ul]:gap-x-10" />
         </Tile>
