@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  * no gasta ni decodificador ni memoria. Se vuelve a evaluar en cada onResume; el video se pausa al salir de Home.
  */
 class WallpaperRotator(
-    context: Context,
+    private val context: Context,
     private val front: ImageView,
     private val back: ImageView,
     private val video: SurfaceView,
@@ -34,10 +34,15 @@ class WallpaperRotator(
 
     // Elegir fondo (desde el iPhone o la pantalla Fondos) solo guarda la preferencia: aplicarlo al instante.
     private val selectionListener = prefs.onWallpaperChanged { forceReload() }
+
+    // Los fondos animados con variantes siguen al clima y a la hora: si la que toca no cambió, refresh() no hace nada.
+    private val weatherListener = prefs.onWeatherChanged { if (visible) refresh() }
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    private var currentId: String? = null
+    /** [WallpaperItem.contentKey] de lo que se está mostrando. */
+    private var currentKey: String? = null
+    private var currentItem: WallpaperItem? = null
     private var currentIsVideo = false
     private var currentBitmap: Bitmap? = null
 
@@ -64,7 +69,7 @@ class WallpaperRotator(
                 releasePlayer()
                 surface = null
                 // Al volver a Home la superficie es nueva: hay que reiniciar el video (con una imagen no pasa nada).
-                if (currentIsVideo) currentId = null
+                if (currentIsVideo) currentKey = null
             }
         })
     }
@@ -80,7 +85,7 @@ class WallpaperRotator(
     /** Fuerza recargar el catálogo y aplicar el fondo vigente (tras subir, borrar o restablecer). */
     fun forceReload() {
         store.invalidateCache()
-        currentId = null
+        currentKey = null
         if (visible) refresh()
     }
 
@@ -90,12 +95,12 @@ class WallpaperRotator(
             lowMemoryStaticFallback = true
             releasePlayer()
             video.visibility = View.GONE
-            val id = currentId ?: return
+            val key = currentKey ?: return
+            val item = currentItem ?: return
             io.execute {
-                val item = store.all().firstOrNull { it.id == id } ?: return@execute
                 val frame = store.load(item, 1280, 720, Bitmap.Config.RGB_565) ?: return@execute
                 main.post {
-                    if (currentId == id) showStaticFrame(frame) else frame.recycle()
+                    if (currentKey == key) showStaticFrame(frame) else frame.recycle()
                 }
             }
         }
@@ -109,6 +114,7 @@ class WallpaperRotator(
 
     fun release() {
         prefs.unlisten(selectionListener)
+        prefs.unlisten(weatherListener)
         stop()
         releasePlayer()
         io.shutdownNow()
@@ -127,13 +133,14 @@ class WallpaperRotator(
     }
 
     private fun apply(item: WallpaperItem) {
-        if (item.id == currentId) {
-            if (item.kind == WallpaperItem.Kind.VIDEO && player == null && pendingVideo == null) playVideo(item)
+        if (item.contentKey == currentKey) {
+            if (item.isVideo && !lowMemoryStaticFallback && player == null && pendingVideo == null) playVideo(item)
             return
         }
-        currentId = item.id
+        currentKey = item.contentKey
+        currentItem = item
         videoRetries = 0
-        if (item.kind == WallpaperItem.Kind.VIDEO && !lowMemoryStaticFallback) {
+        if (item.isVideo && !lowMemoryStaticFallback) {
             currentIsVideo = true
             playVideo(item)
         } else {
@@ -154,7 +161,7 @@ class WallpaperRotator(
                     if (item.kind == WallpaperItem.Kind.PRESET) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565,
                 ) ?: return@execute
                 main.post {
-                    if (currentId != item.id) { bmp.recycle(); return@post }
+                    if (currentKey != item.contentKey) { bmp.recycle(); return@post }
                     crossfadeImage(bmp)
                 }
             }
@@ -191,7 +198,7 @@ class WallpaperRotator(
             io.execute {
                 val poster = store.load(item, 1280, 720, Bitmap.Config.RGB_565) ?: return@execute
                 main.post {
-                    if (currentId == item.id && !prepared) showStaticFrame(poster) else poster.recycle()
+                    if (currentKey == item.contentKey && !prepared) showStaticFrame(poster) else poster.recycle()
                 }
             }
         }
@@ -209,7 +216,7 @@ class WallpaperRotator(
         player = mp
         try {
             mp.setSurface(s)
-            mp.setDataSource(item.file!!.absolutePath)
+            setSource(mp, item)
             mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING) // center-crop sin matrices
             mp.isLooping = true
             mp.setVolume(0f, 0f)
@@ -238,12 +245,21 @@ class WallpaperRotator(
         }
     }
 
+    private fun setSource(mp: MediaPlayer, item: WallpaperItem) {
+        if (item.asset == null) {
+            mp.setDataSource(item.file!!.absolutePath)
+            return
+        }
+        // Los .mp4 van sin comprimir dentro del APK: se leen directo, sin copiarlos al almacenamiento.
+        context.assets.openFd("live/${item.asset}.mp4").use { mp.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+    }
+
     /** Otra app puede tener ocupado el decodificador justo al volver a Home: se reintenta unas veces. */
     private fun videoFailed(item: WallpaperItem) {
         releasePlayer()
         if (videoRetries++ < 3) {
             main.postDelayed({
-                if (visible && currentId == item.id && player == null) playVideo(item)
+                if (visible && currentKey == item.contentKey && player == null) playVideo(item)
             }, 1_500L)
         }
     }

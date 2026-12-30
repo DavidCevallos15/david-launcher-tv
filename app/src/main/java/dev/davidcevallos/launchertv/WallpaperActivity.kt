@@ -19,6 +19,7 @@ import java.util.concurrent.Executors
  *  - Tarjeta "+ Subir fondo" (QR/navegador o USB/SAF).
  *  - OK aplica el fondo y vuelve a Home.
  *  - OK largo sobre un fondo propio abre el menú CRUD: Aplicar, Renombrar, Eliminar.
+ *  - OK largo sobre un fondo animado con variantes (estación, clima, día/noche) permite fijar una.
  *  - Botón "Restablecer por defecto" elimina todos los fondos propios y vuelve a degradados en Automático.
  */
 class WallpaperActivity : BaseActivity() {
@@ -92,20 +93,11 @@ class WallpaperActivity : BaseActivity() {
         }
 
         entries.forEachIndexed { index, e ->
-            val isUserFile = e.item != null && e.item.kind != WallpaperItem.Kind.PRESET
-            val tile = if (isUserFile) {
-                tiles.mediaTile(e.name, tileW, badge = e.id == selected) {
-                    applyWallpaper(e)
-                }.also { t ->
-                    t.root.setOnLongClickListener {
-                        showUserWallpaperMenu(e.item!!)
-                        true
-                    }
-                }
-            } else {
-                tiles.mediaTile(e.name, tileW, badge = e.id == selected) {
-                    applyWallpaper(e)
-                }
+            val tile = tiles.mediaTile(e.name, tileW, badge = e.id == selected) { applyWallpaper(e.id, e.name) }
+            val live = e.item?.live?.takeIf { it.variants.isNotEmpty() }
+            when {
+                e.item?.isUserFile == true -> tile.root.setOnLongClickListener { showUserWallpaperMenu(e.item); true }
+                live != null -> tile.root.setOnLongClickListener { showVariantMenu(live); true }
             }
             val prevFocus = tile.root.onFocusChangeListener
             tile.root.setOnFocusChangeListener { v, has ->
@@ -142,10 +134,23 @@ class WallpaperActivity : BaseActivity() {
         (focusTarget ?: row.getChildAt(0))?.requestFocus()
     }
 
-    private fun applyWallpaper(e: Entry) {
-        store.select(e.id)
-        Toast.makeText(this, getString(R.string.wallpaper_applied, e.name), Toast.LENGTH_SHORT).show()
+    private fun applyWallpaper(id: String, name: String) {
+        store.select(id)
+        Toast.makeText(this, getString(R.string.wallpaper_applied, name), Toast.LENGTH_SHORT).show()
         finish()
+    }
+
+    /** OK largo sobre un fondo animado con variantes: dejar que cambie solo o fijar una. */
+    private fun showVariantMenu(live: LiveWallpaper) {
+        val options = listOf(getString(R.string.wallpaper_variant_auto)) + live.variants.map { it.name }
+        AlertDialog.Builder(this)
+            .setTitle(live.name)
+            .setItems(options.toTypedArray()) { _, which ->
+                val variant = live.variants.getOrNull(which - 1)
+                val id = LiveWallpaper.PREFIX + live.id + (variant?.let { ":${it.id}" } ?: "")
+                applyWallpaper(id, options[which].takeIf { variant != null }?.let { "${live.name} · $it" } ?: live.name)
+            }
+            .show()
     }
 
     /** Menú CRUD sobre un fondo propio (OK largo): Aplicar, Renombrar o Eliminar. */
@@ -160,11 +165,7 @@ class WallpaperActivity : BaseActivity() {
             .setTitle(item.name)
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> {
-                        store.select(item.id)
-                        Toast.makeText(this, getString(R.string.wallpaper_applied, item.name), Toast.LENGTH_SHORT).show()
-                        finish()
-                    }
+                    0 -> applyWallpaper(item.id, item.name)
                     1 -> Dialogs.askText(this, getString(R.string.wallpaper_action_rename), item.name) { newName ->
                         store.rename(item.id, newName)
                         reloadCatalog()
@@ -206,13 +207,14 @@ class WallpaperActivity : BaseActivity() {
 
     private class Entry(val id: String, val name: String, val subtitle: String, val item: WallpaperItem?)
 
-    private fun kindLabel(item: WallpaperItem) = getString(
-        when (item.kind) {
-            WallpaperItem.Kind.PRESET -> R.string.wallpaper_kind_preset
-            WallpaperItem.Kind.IMAGE -> R.string.wallpaper_kind_image
-            WallpaperItem.Kind.VIDEO -> R.string.wallpaper_kind_video
-        },
-    )
+    private fun kindLabel(item: WallpaperItem): String = when (item.kind) {
+        WallpaperItem.Kind.PRESET -> getString(R.string.wallpaper_kind_preset)
+        WallpaperItem.Kind.IMAGE -> getString(R.string.wallpaper_kind_image)
+        WallpaperItem.Kind.VIDEO -> getString(R.string.wallpaper_kind_video)
+        WallpaperItem.Kind.LIVE -> item.live!!.run {
+            if (variants.isEmpty()) hint else "$hint · ${getString(R.string.wallpaper_variant_hint)}"
+        }
+    }
 
     private fun loadThumb(item: WallpaperItem, onLoaded: (Bitmap) -> Unit) {
         io.execute {

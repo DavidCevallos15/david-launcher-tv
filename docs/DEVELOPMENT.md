@@ -67,6 +67,7 @@ Sustituye la IP por la del TV. El script usa ADB por el puerto 5555 y **reemplaz
 |---|---|
 | Apps propuestas la primera vez | `LauncherConfig.defaultDockCandidates` (solo aparecen las instaladas) |
 | Degradados integrados | `WallpaperStore.PRESETS` |
+| Fondos animados | Escenas en [`live-wallpapers/`](../live-wallpapers/README.md) y catálogo en `LiveWallpaper.ALL` |
 | Fuentes, colores, estilos de barra | `Theme` (cada opción nueva aparece sola en Personalizar) |
 | Ciudades del clima | `WeatherRepository.CITIES` |
 | Nombres sugeridos de sección | `SectionStore.PRESETS` |
@@ -88,7 +89,8 @@ Las apps que instales desde Play Store aparecen en **Apps** sin tocar código.
 | `CustomizeActivity` | Personalizar, con vista previa en vivo |
 | `WeatherRepository` / `WeatherIconView` | Clima (Open-Meteo) e ícono dibujado en código |
 | `Theme` | Catálogo de fuentes, colores y estilos |
-| `WallpaperStore` / `LauncherPrefs` | Catálogo de fondos (archivos + degradados), selección y apps fijadas |
+| `WallpaperStore` / `LauncherPrefs` | Catálogo de fondos (archivos + animados + degradados), selección y apps fijadas |
+| `LiveWallpaper` | Fondos animados de la app y qué variante toca (mes, clima, día o noche) |
 | `WallpaperActivity` | Selector de fondos con vista previa a pantalla completa |
 | `WallpaperRotator` | Pinta el fondo elegido o el del día (`epochDay % n`). Imágenes a 1080p en RGB_565 con crossfade; videos mudos en loop sobre `SurfaceView`, pausados cuando abres otra app |
 | `AppRepository` | Resuelve apps (intent Leanback primero) y su banner |

@@ -9,8 +9,13 @@ class LauncherPrefs(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
 
     /** Avisa (en el hilo principal) cuando cambia el fondo elegido; guarda la referencia para poder quitarlo. */
-    fun onWallpaperChanged(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == KEY_WALLPAPER) onChange() }
+    fun onWallpaperChanged(onChange: () -> Unit) = listen(KEY_WALLPAPER, onChange)
+
+    /** Avisa (en el hilo principal) cuando llega un clima nuevo. */
+    fun onWeatherChanged(onChange: () -> Unit) = listen(KEY_WEATHER_CACHE, onChange)
+
+    private fun listen(watched: String, onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == watched) onChange() }
             .also { sp.registerOnSharedPreferenceChangeListener(it) }
 
     fun unlisten(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
