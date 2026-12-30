@@ -47,6 +47,9 @@ object LauncherConfig {
     const val MAX_WALLPAPER_W = 1920
     const val MAX_WALLPAPER_H = 1080
 
+    /** Ancho del primer fotograma de los fondos animados (assets/live/x.webp, lo exporta live-wallpapers). */
+    const val LIVE_POSTER_W = 1280
+
     /** Límites de seguridad y memoria para subida de fondos propios. */
     const val MAX_IMAGE_UPLOAD_BYTES = 15L * 1024 * 1024
     const val MAX_VIDEO_UPLOAD_BYTES = 40L * 1024 * 1024
