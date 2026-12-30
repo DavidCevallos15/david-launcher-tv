@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { dur, ease } from "@/lib/motion";
-import { links } from "@/lib/links";
+import { VERSION, links } from "@/lib/links";
 
 /**
  * CTA fijo abajo: aparece al salir del hero y se oculta cuando el CTA final
@@ -40,7 +40,7 @@ export function FloatingCta() {
         >
           <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-line/80 bg-card/80 p-1.5 pl-4 shadow-[0_20px_60px_rgba(0,0,0,.55)] backdrop-blur-xl">
             <span className="hidden text-[14px] text-muted sm:inline">
-              Versión <b className="text-fg">0.7.0</b>
+              Versión <b className="text-fg">{VERSION}</b>
             </span>
             <a
               href={links.tvPage}
