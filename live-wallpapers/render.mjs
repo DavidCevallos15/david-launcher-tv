@@ -12,7 +12,7 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 
 const FPS = 30;
-const MAXRATE = process.env.MAXRATE || "1800k"; // van dentro del APK: el peso manda
+const MAXRATE = process.env.MAXRATE || "3000k"; // van dentro del APK: el peso manda
 const root = path.dirname(fileURLToPath(import.meta.url));
 const assets = path.join(root, "../app/src/main/assets/live");
 const out = path.join(root, "out");
@@ -35,9 +35,11 @@ const encode = async (name) => {
   const mp4 = path.join(assets, `${name}.mp4`);
   const tmp = path.join(out, `${name}.apk.part.mp4`); // a assets solo llega un clip completo
   await ffmpeg(
-    "-i", master, "-c:v", "libx264", "-preset", "veryslow", "-crf", process.env.CRF || "24",
-    "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-maxrate", MAXRATE, "-bufsize", "4M",
-    "-g", String(FPS * 4), ...BT709, "-an", "-map_metadata", "-1", "-movflags", "+faststart", tmp,
+    "-i", master, "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || "27",
+    "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-maxrate", MAXRATE, "-bufsize", "12M",
+    // Un solo keyframe por bucle: cada uno se notaría como un pulso en las texturas finas. Y sin mbtree,
+    // que recorta calidad en los últimos fotogramas, justo donde el bucle se une.
+    "-g", "9999", "-sc_threshold", "0", "-x264-params", "mbtree=0", ...BT709, "-an", "-map_metadata", "-1", "-movflags", "+faststart", tmp,
   );
   await rename(tmp, mp4);
   // El póster es el primer fotograma: al arrancar el video no hay salto.
