@@ -31,12 +31,21 @@ class WallpaperItem(
     val kind: Kind,
     val file: File? = null,
     val preset: WallpaperPreset? = null,
+    val live: LiveWallpaper? = null,
+    /** Archivo en `assets/live/` (sin extensión) que toca mostrar ahora, si es un fondo animado de la app. */
+    val asset: String? = null,
 ) {
-    enum class Kind { PRESET, IMAGE, VIDEO }
+    enum class Kind { PRESET, IMAGE, VIDEO, LIVE }
+
+    val isUserFile: Boolean get() = kind == Kind.IMAGE || kind == Kind.VIDEO
+    val isVideo: Boolean get() = kind == Kind.VIDEO || kind == Kind.LIVE
+
+    /** Identifica lo que se ve en pantalla: un mismo fondo animado cambia de archivo con el clima, el mes o la hora. */
+    val contentKey: String get() = if (asset == null) id else "$id@$asset"
 }
 
 /**
- * Catálogo de fondos (archivos propios en almacenamiento interno privado + degradados integrados).
+ * Catálogo de fondos (archivos propios en almacenamiento interno privado + animados y degradados integrados).
  * Unifica todos los fondos propios en `filesDir/wallpapers/` (migrando transparentemente los previos
  * de `getExternalFilesDir("wallpapers")` si existían) y expone CRUD completo + restablecimiento por defecto.
  */
@@ -175,8 +184,25 @@ class WallpaperStore(context: Context) {
         WallpaperItem("preset:${it.id}", it.name, WallpaperItem.Kind.PRESET, preset = it)
     }
 
-    /** Todo lo elegible: primero los archivos propios, luego los degradados integrados. */
-    fun all(): List<WallpaperItem> = files() + presets()
+    /** Animados de la app. El que esté elegido conserva la variante que haya fijado el usuario. */
+    fun live(): List<WallpaperItem> {
+        val selected = LiveWallpaper.parse(prefs.wallpaperId)
+        return LiveWallpaper.ALL.map { liveItem(it, selected?.takeIf { s -> s.first === it }?.second) }
+    }
+
+    private fun liveItem(live: LiveWallpaper, variant: String?): WallpaperItem {
+        val fixed = live.variants.firstOrNull { it.id == variant }
+        return WallpaperItem(
+            id = LiveWallpaper.PREFIX + live.id + (fixed?.let { ":${it.id}" } ?: ""),
+            name = live.name + (fixed?.let { " · ${it.name}" } ?: ""),
+            kind = WallpaperItem.Kind.LIVE,
+            live = live,
+            asset = live.asset(appContext, fixed?.id),
+        )
+    }
+
+    /** Todo lo elegible: primero los archivos propios, luego los animados y los degradados integrados. */
+    fun all(): List<WallpaperItem> = files() + live() + presets()
 
     /** Fondo del día: índice = día epoch % cantidad (estable todo el día, sin estado guardado). */
     fun autoPick(): WallpaperItem? {
@@ -202,6 +228,7 @@ class WallpaperStore(context: Context) {
                 }
                 WallpaperItem.Kind.IMAGE -> decodeSampled(item.file!!, maxW, maxH, config)
                 WallpaperItem.Kind.VIDEO -> cachedVideoFrame(item.file!!, maxW)
+                WallpaperItem.Kind.LIVE -> decodePoster("live/${item.asset}.webp", maxW, config)
             }
         }.getOrNull()
 
@@ -233,6 +260,16 @@ class WallpaperStore(context: Context) {
             inPreferredConfig = config
         }
         return BitmapFactory.decodeFile(file.absolutePath, opts)
+    }
+
+    private fun decodePoster(path: String, maxW: Int, config: Bitmap.Config): Bitmap? {
+        val opts = BitmapFactory.Options().apply {
+            inPreferredConfig = config
+            while (LauncherConfig.LIVE_POSTER_W / (inSampleSize.coerceAtLeast(1) * 2) >= maxW) {
+                inSampleSize = inSampleSize.coerceAtLeast(1) * 2
+            }
+        }
+        return appContext.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts) }
     }
 
     /** Sacar un fotograma de un video 1080p es lento en un TV: se guarda como JPEG pequeño y las siguientes veces es instantáneo. */

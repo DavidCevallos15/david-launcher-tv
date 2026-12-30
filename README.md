@@ -27,6 +27,7 @@
 David Launcher TV reemplaza la pantalla de inicio por una interfaz inspirada en tvOS, sin anuncios ni recomendaciones dentro del launcher. Está escrito en Kotlin con el framework de Android, sin AndroidX ni bibliotecas de terceros en tiempo de ejecución aparte de Kotlin.
 
 - **Tus apps, en tu orden.** Crea secciones, usa el editor del dock 100 % con D-pad, mueve tarjetas y fija cualquier app instalada (con fallback a Play Store si falta).
+- **Fondos animados hechos en código.** Estanque koi, ventana con lluvia, paisaje de papel que cambia con el mes, suéter de lana que sigue tu clima, dalia para respirar y una plastilina que duerme de noche.
 - **Fondos propios sin PC ni ADB.** Degradados integrados, imágenes y videos cortos en bucle sin parpadeo: súbelos desde tu **iPhone o Android** escaneando un QR en el TV (con PIN efímero), desde **TV Remote**, o desde USB/archivos (SAF), con gestión completa (renombrar, borrar o restablecer por defecto).
 - **Guía de inicio y launcher predeterminado.** Asistente de primer arranque en el TV y botón dedicado para abrir los ajustes de inicio predeterminado con guía paso a paso para TVs TCL y alternativa por ADB.
 - **Actualización sin desinstalar.** Comprueba nuevas versiones firmadas desde *Personalizar → Buscar actualizaciones* con verificación SHA-256, conservando tus fondos y ajustes.
@@ -76,7 +77,7 @@ El dispositivo documentado como probado es **TCL BeyondTV2 con Android TV 11**. 
 | Crear o cambiar filas | **Personalizar → Secciones** |
 | Añadir una app a una sección | En **Apps**, mantén **OK** sobre la app y elige la sección |
 | Reordenar una app | Mantén **OK** en el menú; **◀ ▶** mueve, **▲ ▼** cambia de sección, **OK** confirma y **MENÚ** la quita de la sección |
-| Cambiar el fondo | **Fondos → ◀ ▶ → OK**; **Automático** elige uno distinto cada día |
+| Cambiar el fondo | **Fondos → ◀ ▶ → OK**; **Automático** elige uno distinto cada día. **OK largo** en papel, lana o plastilina fija una versión |
 | Cambiar el tamaño de la interfaz | **Personalizar → Zoom de toda la interfaz** (70–130 %) o **Tamaño de las tarjetas** |
 | Controlar la música | Con el menú oculto, usa **◀ ▶ OK** sobre los controles multimedia |
 | Cerrar apps al apagar el TV | **Personalizar → Al apagar el TV**: *Cerrar apps y detener música* (por defecto) o *Predeterminado*. **Cerrar apps ahora** lo hace al momento |

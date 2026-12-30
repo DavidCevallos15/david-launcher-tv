@@ -39,6 +39,8 @@
     <string name="wallpaper_kind_preset">Degradado integrado</string>
     <string name="wallpaper_kind_image">Tu imagen</string>
     <string name="wallpaper_kind_video">Tu video animado</string>
+    <string name="wallpaper_variant_auto">Automático</string>
+    <string name="wallpaper_variant_hint">OK largo para fijar una versión</string>
     <string name="wallpaper_applied">Fondo aplicado: %1$s</string>
     <string name="pinned">%1$s fijada en inicio</string>
     <string name="unpinned">%1$s quitada de inicio</string>

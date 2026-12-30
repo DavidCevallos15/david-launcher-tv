@@ -90,7 +90,7 @@ class LocalWebServer(
     }
 
     fun stop() {
-        if (!running.compareAndSet(false, false)) return
+        if (!running.compareAndSet(true, false)) return
         runCatching { serverSocket?.close() }
         serverSocket = null
         workers?.shutdownNow()
