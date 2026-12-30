@@ -23,7 +23,7 @@ npm run render                     # exporta todos (necesita ffmpeg)
 npm run render -- lana_sol dalia   # solo algunos
 ```
 
-`CRF=26 npm run render` baja el peso a costa de detalle.
+Cada clip pasa por un máster en `out/`. Para cambiar solo el peso, sin volver a renderizar: `MAXRATE=1200k npm run render -- --encode`.
 
 ## Añadir un fondo
 
