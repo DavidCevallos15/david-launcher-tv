@@ -30,3 +30,14 @@ node render-scrub.mjs --only=mobile       # solo una secuencia
 ```
 
 Presupuesto: desktop tiene 120 frames a 1600 px (~2.1 MB) y móvil 60 frames a 900 px (~0.9 MB).
+
+## Tutorial simulado para YouTube
+
+La composición `Tutorial` (1920×1080, ~3 min) recrea la instalación desde cero y el recorrido del launcher: Downloader → permitir apps desconocidas → instalador → guía de 5 pasos → botón Home → inicio, ocultar menú, mover apps, Apps, Fondos, subir fotos por QR, Personalizar y control desde iPhone. Los textos y el orden de las pantallas salen del código de la app (`strings.xml`, `OnboardingActivity`, `CustomizeActivity`…); las apps de ejemplo son tarjetas genéricas sin logotipos y los QR son ilustrativos.
+
+```bash
+node render-tutorial.mjs --stills                      # FRAMES=75,500,1500 elige los frames de revisión
+node render-tutorial.mjs                               # out/tutorial/tutorial.mp4
+```
+
+Además del MP4 deja `capitulos.txt` (para la descripción de YouTube, cada capítulo ≥ 10 s) y `subtitulos.srt`. Todo sale de la misma línea de tiempo (`src/tutorial/scenes.tsx`): cada escena declara su duración, las teclas del control que se pulsan y los subtítulos, y la pantalla se deriva de esas teclas.
